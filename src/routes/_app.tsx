@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "@/lib/app-context";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Sun, Moon, LayoutDashboard, ListOrdered, Settings, LogOut, Plus, Package, Target } from "lucide-react";
+import { Sun, Moon, LayoutDashboard, ListOrdered, Settings, LogOut, Plus, Package, Target, CalendarDays } from "lucide-react";
 import { QuickAddSheet } from "@/components/quick-add-sheet";
 import bizioLogo from "@/assets/bizio-logo.png";
 
@@ -25,11 +25,14 @@ function AppLayout() {
     return <div className="min-h-screen grid place-items-center text-muted-foreground">Carregando…</div>;
   }
 
+  const isPro = profile?.plan === "pro";
+
   const navItems = [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/extrato", label: "Extrato", icon: ListOrdered },
     { to: "/produtos", label: "Produtos", icon: Package },
     { to: "/metas", label: "Metas", icon: Target },
+    ...(isPro ? [{ to: "/agenda", label: "Agenda", icon: CalendarDays } as const] : []),
     { to: "/configuracoes", label: "Ajustes", icon: Settings },
   ] as const;
 
@@ -57,6 +60,7 @@ function AppLayout() {
             </span>
           </div>
         </Link>
+
         <nav className="flex flex-col gap-1">
           {navItems.map((it) => {
             const active = path.startsWith(it.to);
@@ -76,6 +80,7 @@ function AppLayout() {
             );
           })}
         </nav>
+
         <div className="mt-auto flex flex-col gap-1">
           <Button
             onClick={() => setQuickOpen(true)}
@@ -92,9 +97,6 @@ function AppLayout() {
           </Button>
         </div>
       </aside>
-
-      {/* Desktop sidebar bottom: Lançar + utils */}
-      {/* (inserted into aside above) */}
 
       {/* Mobile topbar */}
       <div className="md:hidden fixed top-0 inset-x-0 z-30 flex items-center justify-between p-4 bg-background/80 backdrop-blur border-b border-border">
