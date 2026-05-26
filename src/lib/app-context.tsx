@@ -9,6 +9,7 @@ export type Profile = {
   logo_url: string | null;
   theme_color: string;
   is_dark_mode: boolean;
+  plan: "essencial" | "pro";
 };
 
 type AppCtx = {
@@ -28,7 +29,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const loadProfile = useCallback(async (uid: string) => {
-    const { data } = await supabase.from("profiles").select("*").eq("user_id", uid).maybeSingle();
+    let { data } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("user_id", uid)
+      .maybeSingle();
+
+    // Cria perfil automaticamente no primeiro login
+    if (!data) {
+      const { data: created } = await supabase
+        .from("profiles")
+        .insert({ user_id: uid, theme_color: "#F2490C", is_dark_mode: false, plan: "essencial" })
+        .select()
+        .single();
+      data = created;
+    }
+
     if (data) setProfileState(data as Profile);
   }, []);
 
@@ -36,11 +52,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
       const uid = session?.user?.id ?? null;
       setUserId(uid);
-      if (uid) {
-        setTimeout(() => loadProfile(uid), 0);
-      } else {
-        setProfileState(null);
-      }
+      if (uid) setTimeout(() => loadProfile(uid), 0);
+      else setProfileState(null);
     });
 
     supabase.auth.getSession().then(({ data }) => {
@@ -53,17 +66,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);
 
-  // Apply theme to document
+  // Aplica tema ao documento
   useEffect(() => {
     const root = document.documentElement;
     if (profile?.is_dark_mode) root.classList.add("dark");
     else root.classList.remove("dark");
 
-    const color = profile?.theme_color || "#6366f1";
+    const color = profile?.theme_color || "#F2490C";
     const { light, dark } = hexToOklchVars(color);
     const fg = getReadableForeground(color);
 
-    // light vars on :root
     root.style.setProperty("--primary", profile?.is_dark_mode ? dark : light);
     root.style.setProperty("--primary-foreground", fg);
     root.style.setProperty("--ring", profile?.is_dark_mode ? dark : light);
@@ -78,7 +90,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!profile) return;
     const next = !profile.is_dark_mode;
     setProfileState({ ...profile, is_dark_mode: next });
-    await supabase.from("profiles").update({ is_dark_mode: next }).eq("user_id", profile.user_id);
+    await supabase
+      .from("profiles")
+      .update({ is_dark_mode: next })
+      .eq("user_id", profile.user_id);
   }, [profile]);
 
   return (
