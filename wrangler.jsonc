@@ -6,6 +6,8 @@
   "main": "src/server.ts",
   "vars": {
     "SUPABASE_URL": "https://unkyrwawmejkcmsckcuy.supabase.co",
-    "SUPABASE_SERVICE_KEY": "cole_aqui_a_service_key"
+    "VITE_SUPABASE_URL": "https://unkyrwawmejkcmsckcuy.supabase.co",
+    "VITE_SUPABASE_PUBLISHABLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVua3lyd2F3bWVqa2Ntc2NrY3V5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk3NTMyNTAsImV4cCI6MjA5NTMyOTI1MH0.rzog5_qjSvFHqyZ3GCKiSrWUdZyTI-MPeA1NPQI5bvU",
+    "VITE_SUPABASE_PROJECT_ID": "unkyrwawmejkcmsckcuy"
   }
 }
