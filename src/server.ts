@@ -1,69 +1,3 @@
-import "./lib/error-capture";
-import { consumeLastCapturedError } from "./lib/error-capture";
-import { renderErrorPage } from "./lib/error-page";
-import { createClient } from "@supabase/supabase-js";
-
-type ServerEntry = {
-  fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
-};
-
-let serverEntryPromise: Promise<ServerEntry> | undefined;
-
-async function getServerEntry(): Promise<ServerEntry> {
-  if (!serverEntryPromise) {
-    serverEntryPromise = import("@tanstack/react-start/server-entry").then(
-      (m) => ((m as { default?: ServerEntry }).default ?? (m as unknown as ServerEntry)),
-    );
-  }
-  return serverEntryPromise;
-}
-
-function brandedErrorResponse(): Response {
-  return new Response(renderErrorPage(), {
-    status: 500,
-    headers: { "content-type": "text/html; charset=utf-8" },
-  });
-}
-
-function isCatastrophicSsrErrorBody(body: string, responseStatus: number): boolean {
-  let payload: unknown;
-  try {
-    payload = JSON.parse(body);
-  } catch {
-    return false;
-  }
-  if (!payload || Array.isArray(payload) || typeof payload !== "object") {
-    return false;
-  }
-  const fields = payload as Record<string, unknown>;
-  const expectedKeys = new Set(["message", "status", "unhandled"]);
-  if (!Object.keys(fields).every((key) => expectedKeys.has(key))) {
-    return false;
-  }
-  return (
-    fields.unhandled === true &&
-    fields.message === "HTTPError" &&
-    (fields.status === undefined || fields.status === responseStatus)
-  );
-}
-
-async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
-  if (response.status < 500) return response;
-  const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.includes("application/json")) return response;
-  const body = await response.clone().text();
-  if (!isCatastrophicSsrErrorBody(body, response.status)) {
-    return response;
-  }
-  console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
-  return brandedErrorResponse();
-}
-
-const PLAN_MAP: Record<string, "essencial" | "pro"> = {
-  "215050b3-7f26-4ec4-ac6a-dfc6d67ee69c": "essencial",
-  "3abdc06e-e7b6-492d-a862-ff028cfd987e": "pro",
-};
-
 async function handleWebhook(request: Request, env: Record<string, string>): Promise<Response> {
   try {
     const body = await request.json() as Record<string, unknown>;
@@ -96,44 +30,45 @@ async function handleWebhook(request: Request, env: Record<string, string>): Pro
 
     const supabase = createClient(supabaseUrl, serviceKey);
 
-    const { data: users, error: userError } = await supabase.auth.admin.listUsers();
-    if (userError) throw userError;
+    // Busca o user_id diretamente pela tabela auth.users via RPC
+    const { data: userData, error: userError } = await supabase
+      .from("profiles")
+      .select("user_id")
+      .eq("email", email)
+      .single();
 
-    const user = users.users.find((u) => u.email === email);
-    if (!user) {
-      return new Response("user not found", { status: 404 });
+    // Se não achou por email na profiles, tenta buscar via admin
+    if (userError || !userData) {
+      const { data: authUsers, error: authError } = await supabase.auth.admin.listUsers({
+        perPage: 1000,
+      });
+      if (authError) throw authError;
+
+      const user = authUsers.users.find((u) => u.email === email);
+      if (!user) return new Response("user not found", { status: 404 });
+
+      const { error } = await supabase
+        .from("profiles")
+        .update({ plan })
+        .eq("user_id", user.id);
+
+      if (error) throw error;
+      return new Response("ok", { status: 200 });
     }
 
     const { error } = await supabase
       .from("profiles")
       .update({ plan })
-      .eq("user_id", user.id);
+      .eq("user_id", userData.user_id);
 
     if (error) throw error;
-
     return new Response("ok", { status: 200 });
+
   } catch (err) {
     console.error("Webhook error:", err);
-    return new Response("error", { status: 500 });
+    return new Response(JSON.stringify({ error: String(err) }), { 
+      status: 500,
+      headers: { "content-type": "application/json" }
+    });
   }
 }
-
-export default {
-  async fetch(request: Request, env: unknown, ctx: unknown) {
-    const url = new URL(request.url);
-
-    // Intercepta o webhook antes de passar para o TanStack
-    if (url.pathname === "/api/webhook/cakto" && request.method === "POST") {
-      return handleWebhook(request, env as Record<string, string>);
-    }
-
-    try {
-      const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
-    } catch (error) {
-      console.error(error);
-      return brandedErrorResponse();
-    }
-  },
-};
