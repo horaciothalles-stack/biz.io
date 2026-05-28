@@ -106,3 +106,34 @@ async function handleWebhook(request: Request, env: Record<string, string>): Pro
 
     const { error } = await supabase
       .from("profiles")
+      .update({ plan })
+      .eq("user_id", user.id);
+
+    if (error) throw error;
+
+    return new Response("ok", { status: 200 });
+  } catch (err) {
+    console.error("Webhook error:", err);
+    return new Response("error", { status: 500 });
+  }
+}
+
+export default {
+  async fetch(request: Request, env: unknown, ctx: unknown) {
+    const url = new URL(request.url);
+
+    // Intercepta o webhook antes de passar para o TanStack
+    if (url.pathname === "/api/webhook/cakto" && request.method === "POST") {
+      return handleWebhook(request, env as Record<string, string>);
+    }
+
+    try {
+      const handler = await getServerEntry();
+      const response = await handler.fetch(request, env, ctx);
+      return await normalizeCatastrophicSsrResponse(response);
+    } catch (error) {
+      console.error(error);
+      return brandedErrorResponse();
+    }
+  },
+};
