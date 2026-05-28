@@ -1,7 +1,7 @@
 import "./lib/error-capture";
-
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { createClient } from "@supabase/supabase-js";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -32,17 +32,14 @@ function isCatastrophicSsrErrorBody(body: string, responseStatus: number): boole
   } catch {
     return false;
   }
-
   if (!payload || Array.isArray(payload) || typeof payload !== "object") {
     return false;
   }
-
   const fields = payload as Record<string, unknown>;
   const expectedKeys = new Set(["message", "status", "unhandled"]);
   if (!Object.keys(fields).every((key) => expectedKeys.has(key))) {
     return false;
   }
-
   return (
     fields.unhandled === true &&
     fields.message === "HTTPError" &&
@@ -50,31 +47,62 @@ function isCatastrophicSsrErrorBody(body: string, responseStatus: number): boole
   );
 }
 
-// h3 swallows in-handler throws into a normal 500 Response with body
-// {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
 async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
   if (response.status < 500) return response;
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) return response;
-
   const body = await response.clone().text();
   if (!isCatastrophicSsrErrorBody(body, response.status)) {
     return response;
   }
-
   console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
   return brandedErrorResponse();
 }
 
-export default {
-  async fetch(request: Request, env: unknown, ctx: unknown) {
-    try {
-      const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
-    } catch (error) {
-      console.error(error);
-      return brandedErrorResponse();
-    }
-  },
+const PLAN_MAP: Record<string, "essencial" | "pro"> = {
+  "215050b3-7f26-4ec4-ac6a-dfc6d67ee69c": "essencial",
+  "3abdc06e-e7b6-492d-a862-ff028cfd987e": "pro",
 };
+
+async function handleWebhook(request: Request, env: Record<string, string>): Promise<Response> {
+  try {
+    const body = await request.json() as Record<string, unknown>;
+
+    if (body.event !== "payment.approved") {
+      return new Response("ignored", { status: 200 });
+    }
+
+    const data = body.data as Record<string, unknown>;
+    const customer = data.customer as Record<string, unknown>;
+    const product = data.product as Record<string, unknown>;
+    const email = customer?.email as string;
+    const productId = product?.id as string;
+
+    if (!email || !productId) {
+      return new Response("missing fields", { status: 400 });
+    }
+
+    const plan = PLAN_MAP[productId];
+    if (!plan) {
+      return new Response("unknown product", { status: 400 });
+    }
+
+    const supabaseUrl = env.SUPABASE_URL || process.env.SUPABASE_URL;
+    const serviceKey = env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_KEY;
+
+    if (!supabaseUrl || !serviceKey) {
+      return new Response("missing env vars", { status: 500 });
+    }
+
+    const supabase = createClient(supabaseUrl, serviceKey);
+
+    const { data: users, error: userError } = await supabase.auth.admin.listUsers();
+    if (userError) throw userError;
+
+    const user = users.users.find((u) => u.email === email);
+    if (!user) {
+      return new Response("user not found", { status: 404 });
+    }
+
+    const { error } = await supabase
+      .from("profiles")
