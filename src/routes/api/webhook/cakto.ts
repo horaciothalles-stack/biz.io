@@ -8,8 +8,8 @@ const supabase = createClient(
 
 // Mapeie aqui os IDs dos produtos da Cakto após criá-los
 const PLAN_MAP: Record<string, 'essencial' | 'pro'> = {
-  'ID_PRODUTO_ESSENCIAL_CAKTO': 'essencial',
-  'ID_PRODUTO_PRO_CAKTO': 'pro',
+  '215050b3-7f26-4ec4-ac6a-dfc6d67ee69c': 'essencial',
+  '3abdc06e-e7b6-492d-a862-ff028cfd987e': 'pro',
 }
 
 export const APIRoute = createAPIFileRoute('/api/webhook/cakto')({
