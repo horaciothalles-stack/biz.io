@@ -58,9 +58,7 @@ function AuthPage() {
         <img src={logo} alt="biz.io" className="h-20 w-20 rounded-full" />
       </Link>
 
-      {/* Planos */}
       <div className="w-full max-w-md mb-6 grid grid-cols-2 gap-3">
-        {/* Pro — destaque */}
         
           href="https://pay.cakto.com.br/6g8orex_903726"
           target="_blank"
@@ -73,7 +71,6 @@ function AuthPage() {
           <span className="text-white/50 text-[10px] text-center">Dashboard + Agenda</span>
         </a>
 
-        {/* Essencial */}
         
           href="https://pay.cakto.com.br/g8nfic8_903722"
           target="_blank"
@@ -87,7 +84,6 @@ function AuthPage() {
         </a>
       </div>
 
-      {/* Login / Cadastro */}
       <div className="w-full max-w-md p-8 rounded-2xl border bg-[#161616] border-white/10">
         <p className="text-white/40 text-xs text-center mb-4 uppercase tracking-widest">
           Já tem uma conta?
