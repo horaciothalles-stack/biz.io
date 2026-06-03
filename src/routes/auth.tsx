@@ -23,7 +23,9 @@ function AuthPage() {
     const root = document.documentElement;
     const wasDark = root.classList.contains("dark");
     root.classList.add("dark");
-    return () => { if (!wasDark) root.classList.remove("dark"); };
+    return () => {
+      if (!wasDark) root.classList.remove("dark");
+    };
   }, []);
 
   useEffect(() => {
@@ -53,7 +55,7 @@ function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-4 animate-in fade-in duration-500 bg-[#0D0D0D]">
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-[#0D0D0D]">
       <Link to="/" className="flex flex-col items-center gap-3 mb-8">
         <img src={logo} alt="biz.io" className="h-20 w-20 rounded-full" />
       </Link>
@@ -70,6 +72,7 @@ function AuthPage() {
           <span className="text-[#F2490C] font-semibold text-xs">R$ 127/mês</span>
           <span className="text-white/50 text-[10px] text-center">Dashboard + Agenda</span>
         </a>
+        
           href="https://pay.cakto.com.br/g8nfic8_903722"
           target="_blank"
           rel="noopener noreferrer"
@@ -101,11 +104,12 @@ function AuthPage() {
               Criar conta
             </TabsTrigger>
           </TabsList>
-
           {(["signin", "signup"] as const).map((tab) => (
             <TabsContent key={tab} value={tab} className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wider text-white/60">Email</Label>
+                <Label className="text-xs uppercase tracking-wider text-white/60">
+                  Email
+                </Label>
                 <Input
                   type="email"
                   value={email}
@@ -114,7 +118,9 @@ function AuthPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wider text-white/60">Senha</Label>
+                <Label className="text-xs uppercase tracking-wider text-white/60">
+                  Senha
+                </Label>
                 <Input
                   type="password"
                   value={password}
