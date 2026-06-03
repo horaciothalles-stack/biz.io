@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useState, useCallback, type React
 import { supabase } from "@/integrations/supabase/client";
 import { hexToOklchVars, getReadableForeground } from "@/lib/color";
 
+export type Plan = "essencial" | "pro";
+
 export type Profile = {
   id: string;
   user_id: string;
@@ -9,13 +11,14 @@ export type Profile = {
   logo_url: string | null;
   theme_color: string;
   is_dark_mode: boolean;
-  plan: "essencial" | "pro";
+  plan: Plan;
 };
 
 type AppCtx = {
   userId: string | null;
   loading: boolean;
   profile: Profile | null;
+  hasAccess: boolean;
   refreshProfile: () => Promise<void>;
   toggleDark: () => Promise<void>;
   setProfile: (p: Profile) => void;
@@ -29,23 +32,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const loadProfile = useCallback(async (uid: string) => {
-    let { data } = await supabase
+    const { data } = await supabase
       .from("profiles")
       .select("*")
       .eq("user_id", uid)
       .maybeSingle();
 
-    // Cria perfil automaticamente no primeiro login
-    if (!data) {
-      const { data: created } = await supabase
-        .from("profiles")
-        .insert({ user_id: uid, theme_color: "#F2490C", is_dark_mode: false, plan: "essencial" })
-        .select()
-        .single();
-      data = created;
+    if (data) {
+      setProfileState(data as Profile);
+    } else {
+      // Usuário sem perfil = sem licença
+      setProfileState(null);
     }
-
-    if (data) setProfileState(data as Profile);
   }, []);
 
   useEffect(() => {
@@ -66,7 +64,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);
 
-  // Aplica tema ao documento
   useEffect(() => {
     const root = document.documentElement;
     if (profile?.is_dark_mode) root.classList.add("dark");
@@ -96,8 +93,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .eq("user_id", profile.user_id);
   }, [profile]);
 
+  // Tem acesso se tem perfil com plano essencial ou pro
+  const hasAccess = profile?.plan === "essencial" || profile?.plan === "pro";
+
   return (
-    <Ctx.Provider value={{ userId, loading, profile, refreshProfile, toggleDark, setProfile: setProfileState }}>
+    <Ctx.Provider value={{ userId, loading, profile, hasAccess, refreshProfile, toggleDark, setProfile: setProfileState }}>
       {children}
     </Ctx.Provider>
   );
