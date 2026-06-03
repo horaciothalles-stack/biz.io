@@ -61,23 +61,13 @@ function AuthPage() {
       </Link>
 
       <div className="w-full max-w-md mb-6 grid grid-cols-2 gap-3">
-        <a
-         href="https://pay.cakto.com.br/6g8orex_903726"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex flex-col items-center gap-1 p-4 rounded-2xl border-2 border-[#F2490C] bg-[#F2490C]/10 hover:bg-[#F2490C]/20 transition-all"
-        >
+        <a href="https://pay.cakto.com.br/6g8orex_903726" target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1 p-4 rounded-2xl border-2 border-[#F2490C] bg-[#F2490C]/10 hover:bg-[#F2490C]/20 transition-all">
           <Crown className="h-5 w-5 text-[#F2490C]" />
           <span className="text-white font-bold text-sm">Pro</span>
           <span className="text-[#F2490C] font-semibold text-xs">R$ 127/mês</span>
           <span className="text-white/50 text-[10px] text-center">Dashboard + Agenda</span>
         </a>
-        
-          href="https://pay.cakto.com.br/g8nfic8_903722"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex flex-col items-center gap-1 p-4 rounded-2xl border border-white/10 bg-[#161616] hover:bg-white/5 transition-all"
-        >
+        <a href="https://pay.cakto.com.br/g8nfic8_903722" target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1 p-4 rounded-2xl border border-white/10 bg-[#161616] hover:bg-white/5 transition-all">
           <Zap className="h-5 w-5 text-white/60" />
           <span className="text-white font-bold text-sm">Essencial</span>
           <span className="text-white/60 font-semibold text-xs">R$ 97/mês</span>
@@ -91,48 +81,24 @@ function AuthPage() {
         </p>
         <Tabs defaultValue="signin">
           <TabsList className="grid grid-cols-2 mb-6 rounded-xl w-full bg-[#0D0D0D]">
-            <TabsTrigger
-              value="signin"
-              className="rounded-lg data-[state=active]:bg-bizio-gradient data-[state=active]:text-white"
-            >
+            <TabsTrigger value="signin" className="rounded-lg data-[state=active]:bg-bizio-gradient data-[state=active]:text-white">
               Entrar
             </TabsTrigger>
-            <TabsTrigger
-              value="signup"
-              className="rounded-lg data-[state=active]:bg-bizio-gradient data-[state=active]:text-white"
-            >
+            <TabsTrigger value="signup" className="rounded-lg data-[state=active]:bg-bizio-gradient data-[state=active]:text-white">
               Criar conta
             </TabsTrigger>
           </TabsList>
           {(["signin", "signup"] as const).map((tab) => (
             <TabsContent key={tab} value={tab} className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wider text-white/60">
-                  Email
-                </Label>
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="rounded-xl h-11 bg-transparent border-white/10 text-white focus-visible:border-[#F2490C] focus-visible:ring-[#F2490C]/30"
-                />
+                <Label className="text-xs uppercase tracking-wider text-white/60">Email</Label>
+                <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl h-11 bg-transparent border-white/10 text-white focus-visible:border-[#F2490C] focus-visible:ring-[#F2490C]/30" />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs uppercase tracking-wider text-white/60">
-                  Senha
-                </Label>
-                <Input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="rounded-xl h-11 bg-transparent border-white/10 text-white focus-visible:border-[#F2490C] focus-visible:ring-[#F2490C]/30"
-                />
+                <Label className="text-xs uppercase tracking-wider text-white/60">Senha</Label>
+                <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="rounded-xl h-11 bg-transparent border-white/10 text-white focus-visible:border-[#F2490C] focus-visible:ring-[#F2490C]/30" />
               </div>
-              <Button
-                disabled={loading}
-                onClick={tab === "signin" ? signIn : signUp}
-                className="w-full h-11 rounded-xl bg-bizio-gradient hover:opacity-90 text-white font-semibold tracking-wider border-0"
-              >
+              <Button disabled={loading} onClick={tab === "signin" ? signIn : signUp} className="w-full h-11 rounded-xl bg-bizio-gradient hover:opacity-90 text-white font-semibold tracking-wider border-0">
                 {tab === "signin" ? "ENTRAR" : "CRIAR CONTA"}
               </Button>
             </TabsContent>
