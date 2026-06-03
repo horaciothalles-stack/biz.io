@@ -57,8 +57,13 @@ const PLAN_MAP: Record<string, "essencial" | "pro"> = {
 async function handleWebhook(request: Request, env: Record<string, string>): Promise<Response> {
   try {
     const body = await request.json() as Record<string, unknown>;
+    const event = body.event as string;
 
-    if (body.event !== "payment.approved") {
+    // Eventos suportados
+    const isApproved = event === "payment.approved" || event === "subscription.activated";
+    const isCanceled = event === "subscription.canceled" || event === "subscription.expired" || event === "charge.chargeback";
+
+    if (!isApproved && !isCanceled) {
       return new Response("ignored", { status: 200 });
     }
 
@@ -68,13 +73,8 @@ async function handleWebhook(request: Request, env: Record<string, string>): Pro
     const email = customer?.email as string;
     const productId = product?.id as string;
 
-    if (!email || !productId) {
-      return new Response("missing fields", { status: 400 });
-    }
-
-    const plan = PLAN_MAP[productId];
-    if (!plan) {
-      return new Response("unknown product", { status: 400 });
+    if (!email) {
+      return new Response("missing email", { status: 400 });
     }
 
     const supabaseUrl = env.SUPABASE_URL;
@@ -96,11 +96,19 @@ async function handleWebhook(request: Request, env: Record<string, string>): Pro
       return new Response("user not found", { status: 404 });
     }
 
-    const { error } = await supabase
-      .from("profiles")
-      .update({ plan })
-      .eq("user_id", user.id);
+    // Cancelamento — rebaixa para essencial
+    if (isCanceled) {
+      await supabase.from("profiles").update({ plan: "essencial" }).eq("user_id", user.id);
+      return new Response("plan downgraded", { status: 200 });
+    }
 
+    // Aprovação — sobe para o plano comprado
+    const plan = productId ? PLAN_MAP[productId] : undefined;
+    if (!plan) {
+      return new Response("unknown product", { status: 400 });
+    }
+
+    const { error } = await supabase.from("profiles").update({ plan }).eq("user_id", user.id);
     if (error) {
       return new Response(JSON.stringify({ error: error.message }), { status: 500 });
     }
