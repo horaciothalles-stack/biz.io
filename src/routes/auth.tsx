@@ -61,8 +61,8 @@ function AuthPage() {
       </Link>
 
       <div className="w-full max-w-md mb-6 grid grid-cols-2 gap-3">
-        
-          href="https://pay.cakto.com.br/6g8orex_903726"
+        <a
+         href="https://pay.cakto.com.br/6g8orex_903726"
           target="_blank"
           rel="noopener noreferrer"
           className="flex flex-col items-center gap-1 p-4 rounded-2xl border-2 border-[#F2490C] bg-[#F2490C]/10 hover:bg-[#F2490C]/20 transition-all"
