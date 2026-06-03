@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Crown, Zap } from "lucide-react";
+import { Crown, Zap, ChevronDown, ChevronUp } from "lucide-react";
 import logo from "@/assets/bizio-logo.png";
 
 export const Route = createFileRoute("/auth")({
@@ -18,6 +18,7 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPlans, setShowPlans] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -60,20 +61,27 @@ function AuthPage() {
         <img src={logo} alt="biz.io" className="h-20 w-20 rounded-full" />
       </Link>
 
-      <div className="w-full max-w-md mb-6 grid grid-cols-2 gap-3">
-        <a href="https://pay.cakto.com.br/6g8orex_903726" target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1 p-4 rounded-2xl border-2 border-[#F2490C] bg-[#F2490C]/10 hover:bg-[#F2490C]/20 transition-all">
-          <Crown className="h-5 w-5 text-[#F2490C]" />
-          <span className="text-white font-bold text-sm">Pro</span>
-          <span className="text-[#F2490C] font-semibold text-xs">R$ 37,99/mês</span>
-          <span className="text-white/50 text-[10px] text-center">Dashboard + Agenda</span>
-        </a>
-        <a href="https://pay.cakto.com.br/g8nfic8_903722" target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1 p-4 rounded-2xl border border-white/10 bg-[#161616] hover:bg-white/5 transition-all">
-          <Zap className="h-5 w-5 text-white/60" />
-          <span className="text-white font-bold text-sm">Essencial</span>
-          <span className="text-white/60 font-semibold text-xs">R$ 27,99/mês</span>
-          <span className="text-white/50 text-[10px] text-center">Dashboard completo</span>
-        </a>
-      </div>
+      <button onClick={() => setShowPlans(!showPlans)} className="flex items-center gap-2 mb-4 px-5 py-2.5 rounded-xl border border-[#F2490C] text-[#F2490C] text-sm font-semibold hover:bg-[#F2490C]/10 transition-all">
+        {showPlans ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        {showPlans ? "Fechar planos" : "Adquirir um plano"}
+      </button>
+
+      {showPlans && (
+        <div className="w-full max-w-md mb-6 grid grid-cols-2 gap-3">
+          <a href="https://pay.cakto.com.br/6g8orex_903726" target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1 p-4 rounded-2xl border-2 border-[#F2490C] bg-[#F2490C]/10 hover:bg-[#F2490C]/20 transition-all">
+            <Crown className="h-5 w-5 text-[#F2490C]" />
+            <span className="text-white font-bold text-sm">Pro</span>
+            <span className="text-[#F2490C] font-semibold text-xs">R$ 127/mês</span>
+            <span className="text-white/50 text-[10px] text-center">Dashboard + Agenda</span>
+          </a>
+          <a href="https://pay.cakto.com.br/g8nfic8_903722" target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1 p-4 rounded-2xl border border-white/10 bg-[#161616] hover:bg-white/5 transition-all">
+            <Zap className="h-5 w-5 text-white/60" />
+            <span className="text-white font-bold text-sm">Essencial</span>
+            <span className="text-white/60 font-semibold text-xs">R$ 97/mês</span>
+            <span className="text-white/50 text-[10px] text-center">Dashboard completo</span>
+          </a>
+        </div>
+      )}
 
       <div className="w-full max-w-md p-8 rounded-2xl border bg-[#161616] border-white/10">
         <p className="text-white/40 text-xs text-center mb-4 uppercase tracking-widest">
