@@ -59,9 +59,8 @@ async function handleWebhook(request: Request, env: Record<string, string>): Pro
     const body = await request.json() as Record<string, unknown>;
     const event = body.event as string;
 
-    // Eventos suportados
     const isApproved = event === "payment.approved" || event === "subscription.activated";
-    const isCanceled = event === "subscription.canceled" || event === "subscription.expired" || event === "charge.chargeback";
+    const isCanceled = event === "subscription.canceled" || event === "subscription.expired" || event === "charge.chargeback" || event === "charge.refunded";
 
     if (!isApproved && !isCanceled) {
       return new Response("ignored", { status: 200 });
@@ -96,19 +95,23 @@ async function handleWebhook(request: Request, env: Record<string, string>): Pro
       return new Response("user not found", { status: 404 });
     }
 
-    // Cancelamento — rebaixa para essencial
     if (isCanceled) {
       await supabase.from("profiles").update({ plan: "essencial" }).eq("user_id", user.id);
       return new Response("plan downgraded", { status: 200 });
     }
 
-    // Aprovação — sobe para o plano comprado
     const plan = productId ? PLAN_MAP[productId] : undefined;
     if (!plan) {
       return new Response("unknown product", { status: 400 });
     }
 
-    const { error } = await supabase.from("profiles").update({ plan }).eq("user_id", user.id);
+    const { error } = await supabase
+      .from("profiles")
+      .upsert(
+        { user_id: user.id, plan, theme_color: "#F2490C", is_dark_mode: false },
+        { onConflict: "user_id" }
+      );
+
     if (error) {
       return new Response(JSON.stringify({ error: error.message }), { status: 500 });
     }
