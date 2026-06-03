@@ -17,18 +17,18 @@ function AppLayout() {
   const [quickOpen, setQuickOpen] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
 
-  useEffect(() => {
-    if (!loading && !userId) {
+ useEffect(() => {
+  if (loading) return;
+  if (!userId) {
+    nav({ to: "/auth" });
+    return;
+  }
+  if (userId && profile !== null && !hasAccess) {
+    supabase.auth.signOut().then(() => {
       nav({ to: "/auth" });
-      return;
-    }
-    if (!loading && userId && !hasAccess) {
-      // Usuário logado mas sem licença — desloga e manda para auth
-      supabase.auth.signOut().then(() => {
-        nav({ to: "/auth", search: { error: "sem-licenca" } });
-      });
-    }
-  }, [loading, userId, hasAccess, nav]);
+    });
+  }
+}, [loading, userId, hasAccess, profile, nav]);
 
   if (loading || !userId || !hasAccess) {
     return <div className="min-h-screen grid place-items-center text-muted-foreground">Carregando…</div>;
