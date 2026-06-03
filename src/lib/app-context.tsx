@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback, type React
 import { supabase } from "@/integrations/supabase/client";
 import { hexToOklchVars, getReadableForeground } from "@/lib/color";
 
-export type Plan = "essencial" | "pro";
+export type Plan = "trial" | "essencial" | "pro";
 
 export type Profile = {
   id: string;
@@ -12,6 +12,7 @@ export type Profile = {
   theme_color: string;
   is_dark_mode: boolean;
   plan: Plan;
+  trial_ends_at: string | null;
 };
 
 type AppCtx = {
@@ -19,6 +20,8 @@ type AppCtx = {
   loading: boolean;
   profile: Profile | null;
   hasAccess: boolean;
+  isTrial: boolean;
+  trialDaysLeft: number;
   refreshProfile: () => Promise<void>;
   toggleDark: () => Promise<void>;
   setProfile: (p: Profile) => void;
@@ -41,7 +44,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (data) {
       setProfileState(data as Profile);
     } else {
-      // Usuário sem perfil = sem licença
       setProfileState(null);
     }
   }, []);
@@ -93,11 +95,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .eq("user_id", profile.user_id);
   }, [profile]);
 
-  // Tem acesso se tem perfil com plano essencial ou pro
-  const hasAccess = profile?.plan === "essencial" || profile?.plan === "pro";
+  const isTrial = profile?.plan === "trial";
+  const trialDaysLeft = isTrial && profile?.trial_ends_at
+    ? Math.max(0, Math.ceil((new Date(profile.trial_ends_at).getTime() - Date.now()) / 86400000))
+    : 0;
+  const trialActive = isTrial && trialDaysLeft > 0;
+  const hasAccess = profile?.plan === "essencial" || profile?.plan === "pro" || trialActive;
 
   return (
-    <Ctx.Provider value={{ userId, loading, profile, hasAccess, refreshProfile, toggleDark, setProfile: setProfileState }}>
+    <Ctx.Provider value={{ userId, loading, profile, hasAccess, isTrial, trialDaysLeft, refreshProfile, toggleDark, setProfile: setProfileState }}>
       {children}
     </Ctx.Provider>
   );
