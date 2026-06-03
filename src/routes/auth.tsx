@@ -70,8 +70,6 @@ function AuthPage() {
           <span className="text-[#F2490C] font-semibold text-xs">R$ 127/mês</span>
           <span className="text-white/50 text-[10px] text-center">Dashboard + Agenda</span>
         </a>
-
-        
           href="https://pay.cakto.com.br/g8nfic8_903722"
           target="_blank"
           rel="noopener noreferrer"
