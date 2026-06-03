@@ -12,16 +12,25 @@ export const Route = createFileRoute("/_app")({
 });
 
 function AppLayout() {
-  const { userId, loading, profile, toggleDark } = useApp();
+  const { userId, loading, profile, hasAccess, toggleDark } = useApp();
   const nav = useNavigate();
   const [quickOpen, setQuickOpen] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
-    if (!loading && !userId) nav({ to: "/auth" });
-  }, [loading, userId, nav]);
+    if (!loading && !userId) {
+      nav({ to: "/auth" });
+      return;
+    }
+    if (!loading && userId && !hasAccess) {
+      // Usuário logado mas sem licença — desloga e manda para auth
+      supabase.auth.signOut().then(() => {
+        nav({ to: "/auth", search: { error: "sem-licenca" } });
+      });
+    }
+  }, [loading, userId, hasAccess, nav]);
 
-  if (loading || !userId) {
+  if (loading || !userId || !hasAccess) {
     return <div className="min-h-screen grid place-items-center text-muted-foreground">Carregando…</div>;
   }
 
@@ -43,7 +52,6 @@ function AppLayout() {
 
   return (
     <div className="min-h-screen bg-background flex">
-      {/* Desktop sidebar */}
       <aside className="hidden md:flex w-60 flex-col border-r border-border bg-sidebar p-4 sticky top-0 h-screen">
         <Link to="/dashboard" className="flex items-center gap-3 px-2 mb-8 group">
           <img
@@ -98,7 +106,6 @@ function AppLayout() {
         </div>
       </aside>
 
-      {/* Mobile topbar */}
       <div className="md:hidden fixed top-0 inset-x-0 z-30 flex items-center justify-between p-4 bg-background/80 backdrop-blur border-b border-border">
         <Link to="/dashboard" className="flex items-center gap-2">
           <img src={profile?.logo_url || bizioLogo} alt="biz.io" className="h-9 w-9 rounded-full object-cover" />
@@ -124,7 +131,6 @@ function AppLayout() {
         <Outlet />
       </main>
 
-      {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-background/95 backdrop-blur border-t border-border flex">
         {navItems.map((it) => {
           const active = path.startsWith(it.to);
