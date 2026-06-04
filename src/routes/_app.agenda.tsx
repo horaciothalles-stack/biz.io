@@ -16,7 +16,7 @@ function Agenda() {
   const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
-    if (!loading && profile?.plan !== "pro") {
+    if (!loading && profile?.plan !== "pro" && profile?.plan !== "trial") {
       nav({ to: "/dashboard" });
     }
   }, [loading, profile, nav]);
