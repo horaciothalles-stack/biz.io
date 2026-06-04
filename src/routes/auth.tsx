@@ -58,7 +58,7 @@ function AuthPage() {
       const trialEnds = new Date();
       trialEnds.setDate(trialEnds.getDate() + 7);
       await supabase.from("profiles").upsert(
-        { user_id: data.user.id, plan: "trial", trial_ends_at: trialEnds.toISOString(), theme_color: "#F2490C", is_dark_mode: false },
+       { user_id: data.user.id, plan: "trial", trial_ends_at: trialEnds.toISOString(), theme_color: "#F2490C", is_dark_mode: false, trial_plan: "pro" },
         { onConflict: "user_id" }
       );
     }
