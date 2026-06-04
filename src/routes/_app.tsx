@@ -140,7 +140,7 @@ function AppLayout() {
                 restante{trialDaysLeft !== 1 ? "s" : ""}
               </span>
             </div>
-            
+            <a
               href="https://pay.cakto.com.br/6g8orex_903726"
               target="_blank"
               rel="noopener noreferrer"
