@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "@/lib/app-context";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Sun, Moon, LayoutDashboard, ListOrdered, Settings, LogOut, Plus, Package, Target, CalendarDays } from "lucide-react";
+import { Sun, Moon, LayoutDashboard, ListOrdered, Settings, LogOut, Plus, Package, Target, CalendarDays, Gift } from "lucide-react";
 import { QuickAddSheet } from "@/components/quick-add-sheet";
 import bizioLogo from "@/assets/bizio-logo.png";
 
@@ -12,23 +12,23 @@ export const Route = createFileRoute("/_app")({
 });
 
 function AppLayout() {
-  const { userId, loading, profile, hasAccess, toggleDark } = useApp();
+  const { userId, loading, profile, hasAccess, isTrial, trialDaysLeft, toggleDark } = useApp();
   const nav = useNavigate();
   const [quickOpen, setQuickOpen] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
 
- useEffect(() => {
-  if (loading) return;
-  if (!userId) {
-    nav({ to: "/auth" });
-    return;
-  }
-  if (userId && profile !== null && !hasAccess) {
-    supabase.auth.signOut().then(() => {
+  useEffect(() => {
+    if (loading) return;
+    if (!userId) {
       nav({ to: "/auth" });
-    });
-  }
-}, [loading, userId, hasAccess, profile, nav]);
+      return;
+    }
+    if (userId && profile !== null && !hasAccess) {
+      supabase.auth.signOut().then(() => {
+        nav({ to: "/auth" });
+      });
+    }
+  }, [loading, userId, hasAccess, profile, nav]);
 
   if (loading || !userId || !hasAccess) {
     return <div className="min-h-screen grid place-items-center text-muted-foreground">Carregando…</div>;
@@ -128,6 +128,28 @@ function AppLayout() {
       </div>
 
       <main className="flex-1 md:py-8 pt-20 pb-24 md:pb-12 px-4 md:px-10 max-w-6xl mx-auto w-full">
+        {isTrial && trialDaysLeft > 0 && (
+          <div className="mb-6 flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
+            <div className="flex items-center gap-2">
+              <Gift className="h-4 w-4 text-amber-400 shrink-0" />
+              <span className="text-amber-400 text-sm">
+                Período de teste —{" "}
+                <strong>
+                  {trialDaysLeft} {trialDaysLeft === 1 ? "dia" : "dias"}
+                </strong>{" "}
+                restante{trialDaysLeft !== 1 ? "s" : ""}
+              </span>
+            </div>
+            
+              href="https://pay.cakto.com.br/6g8orex_903726"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-amber-400 border border-amber-400/40 px-3 py-1 rounded-lg hover:bg-amber-400/10 transition-all shrink-0"
+            >
+              Assinar agora
+            </a>
+          </div>
+        )}
         <Outlet />
       </main>
 
