@@ -34,7 +34,7 @@ function AppLayout() {
     return <div className="min-h-screen grid place-items-center text-muted-foreground">Carregando…</div>;
   }
 
-  const isPro = profile?.plan === "pro";
+  const isPro = profile?.plan === "pro" || profile?.plan === "trial";
 
   const navItems = [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
