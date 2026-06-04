@@ -88,13 +88,13 @@ function AuthPage() {
           <a href="https://pay.cakto.com.br/6g8orex_903726" target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1 p-4 rounded-2xl border-2 border-[#F2490C] bg-[#F2490C]/10 hover:bg-[#F2490C]/20 transition-all">
             <Crown className="h-5 w-5 text-[#F2490C]" />
             <span className="text-white font-bold text-sm">Pro</span>
-            <span className="text-[#F2490C] font-semibold text-xs">R$ 127/mês</span>
+            <span className="text-[#F2490C] font-semibold text-xs">R$ 37,99/mês</span>
             <span className="text-white/50 text-[10px] text-center">Dashboard + Agenda</span>
           </a>
           <a href="https://pay.cakto.com.br/g8nfic8_903722" target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1 p-4 rounded-2xl border border-white/10 bg-[#161616] hover:bg-white/5 transition-all">
             <Zap className="h-5 w-5 text-white/60" />
             <span className="text-white font-bold text-sm">Essencial</span>
-            <span className="text-white/60 font-semibold text-xs">R$ 97/mês</span>
+            <span className="text-white/60 font-semibold text-xs">R$ 27,99/mês</span>
             <span className="text-white/50 text-[10px] text-center">Dashboard completo</span>
           </a>
         </div>
