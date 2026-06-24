@@ -67,44 +67,54 @@ function BookingPage() {
   const [calendarOffset, setCalendarOffset] = useState(0); // weeks offset
 
   useEffect(() => {
-    async function load() {
-      setLoading(true);
+  async function load() {
+    setLoading(true)
 
-      // Tentar buscar por slug, depois por user_id direto
-      let profileData: Profile | null = null;
+    // Buscar perfil por slug primeiro
+    let profileData: Profile | null = null
 
-      const { data: profileBySlug } = await supabase
-        .from("profiles")
-        .select("user_id, business_name, logo_url, theme_color")
-        .eq("slug", slug)
-        .maybeSingle();
+    const { data: bySlug } = await supabase
+      .from('profiles')
+      .select('user_id, business_name, logo_url, theme_color')
+      .eq('slug', slug)
+      .maybeSingle()
 
-      if (profileBySlug) {
-        profileData = profileBySlug as Profile;
-      } else {
-        // Fallback: slug é o user_id
-        const { data: profileById } = await supabase
-          .from("profiles")
-          .select("user_id, business_name, logo_url, theme_color")
-          .eq("user_id", slug)
-          .maybeSingle();
-        profileData = profileById as Profile | null;
-      }
-
-      if (!profileData) { setLoading(false); return; }
-      setOwnerProfile(profileData);
-
-      const { data: settingsData } = await supabase
-        .from("booking_settings")
-        .select("*")
-        .eq("user_id", profileData.user_id)
-        .maybeSingle();
-
-      setSettings(settingsData as BookingSettings | null);
-      setLoading(false);
+    if (bySlug) {
+      profileData = bySlug as Profile
+    } else {
+      // Fallback: slug pode ser o user_id direto
+      const { data: byId } = await supabase
+        .from('profiles')
+        .select('user_id, business_name, logo_url, theme_color')
+        .eq('user_id', slug)
+        .maybeSingle()
+      profileData = byId as Profile | null
     }
-    load();
-  }, [slug]);
+
+    if (!profileData) {
+      setLoading(false)
+      return
+    }
+    setOwnerProfile(profileData)
+
+    const { data: settingsData } = await supabase
+      .from('booking_settings')
+      .select('*')
+      .eq('user_id', profileData.user_id)
+      .maybeSingle()
+
+    if (!settingsData) {
+      // Tem perfil mas não configurou agendamento ainda
+      setSettings(null)
+      setLoading(false)
+      return
+    }
+
+    setSettings(settingsData as BookingSettings)
+    setLoading(false)
+  }
+  load()
+}, [slug])
 
   // Carregar slots ocupados para um mês (quando entra na etapa de seleção de data)
   useEffect(() => {
