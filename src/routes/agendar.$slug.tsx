@@ -408,7 +408,7 @@ function BookingPage() {
                   </svg>
                   Confirmar pelo WhatsApp
                 </a>
-              </div>
+              
             )}
             <p className="text-white/30 text-xs">
               Até logo, {form.name.split(" ")[0]}! 👋
