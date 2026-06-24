@@ -14,6 +14,9 @@ interface Props {
 
 export function EventForm({ onSave, onCancel }: Props) {
   const [title, setTitle] = useState('')
+  const [clientName, setClientName] = useState('')
+  const [service, setService] = useState('')
+  const [value, setValue] = useState('')
   const [date, setDate] = useState<Date | undefined>(undefined)
   const [time, setTime] = useState('')
   const [description, setDescription] = useState('')
@@ -27,6 +30,9 @@ export function EventForm({ onSave, onCancel }: Props) {
       date: format(date, 'yyyy-MM-dd'),
       time,
       description,
+      client_name: clientName,
+      service,
+      value: parseFloat(value.replace(',', '.')) || 0,
     })
   }
 
@@ -42,8 +48,30 @@ export function EventForm({ onSave, onCancel }: Props) {
         required
       />
 
+      <div className="grid grid-cols-2 gap-2">
+        <input
+          className="border rounded-xl px-3 py-2 text-sm bg-background"
+          placeholder="Nome do cliente"
+          value={clientName}
+          onChange={e => setClientName(e.target.value)}
+        />
+        <input
+          className="border rounded-xl px-3 py-2 text-sm bg-background"
+          placeholder="Serviço"
+          value={service}
+          onChange={e => setService(e.target.value)}
+        />
+      </div>
+
+      <input
+        className="border rounded-xl px-3 py-2 text-sm bg-background"
+        placeholder="Valor do atendimento (R$)"
+        inputMode="decimal"
+        value={value}
+        onChange={e => setValue(e.target.value)}
+      />
+
       <div className="flex gap-2">
-        {/* Calendário visual */}
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <Button
@@ -67,7 +95,6 @@ export function EventForm({ onSave, onCancel }: Props) {
           </PopoverContent>
         </Popover>
 
-        {/* Horário */}
         <input
           type="time"
           className="border rounded-xl px-3 py-2 text-sm bg-background w-32"
@@ -79,7 +106,7 @@ export function EventForm({ onSave, onCancel }: Props) {
 
       <textarea
         className="border rounded-xl px-3 py-2 text-sm bg-background resize-none"
-        placeholder="Descrição (opcional)"
+        placeholder="Observações (opcional)"
         rows={2}
         value={description}
         onChange={e => setDescription(e.target.value)}
