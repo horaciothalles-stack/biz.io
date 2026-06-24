@@ -169,66 +169,20 @@ function BookingPage() {
     return (takenSlots[key] || 0) >= settings.max_per_slot;
   };
 
-  const submit = async () => {
-    if (!ownerProfile || !settings) return;
-    if (!form.name.trim() || !form.email.trim() || !form.whatsapp.trim()) {
-      return;
-    }
-    setSubmitting(true);
+  CREATE POLICY "Authenticated can insert agenda_events"
+ON agenda_events FOR INSERT
+TO authenticated
+WITH CHECK (true);
 
-    // 1. Criar o evento na agenda do dono
-    const { data: eventData } = await supabase
-      .from("agenda_events")
-      .insert({
-        user_id: ownerProfile.user_id,
-        title: form.service || `Agendamento — ${form.name}`,
-        date: selectedDate,
-        time: selectedTime,
-        description: `Agendado pelo link público. WhatsApp: ${form.whatsapp}`,
-        client_name: form.name,
-        service: form.service,
-        value: 0,
-      })
-      .select()
-      .single();
+CREATE POLICY "Authenticated can insert bookings"
+ON bookings FOR INSERT
+TO authenticated
+WITH CHECK (true);
 
-    // 2. Salvar o booking
-    await supabase.from("bookings").insert({
-      owner_id: ownerProfile.user_id,
-      client_name: form.name,
-      client_email: form.email,
-      client_whatsapp: form.whatsapp.replace(/\D/g, ""),
-      service: form.service,
-      date: selectedDate,
-      time: selectedTime,
-      status: "pending",
-      agenda_event_id: eventData?.id || null,
-    });
-
-    // 3. Salvar o cliente (se não existir)
-    await supabase.from("clients").upsert(
-      {
-        user_id: ownerProfile.user_id,
-        name: form.name,
-        email: form.email,
-        whatsapp: form.whatsapp.replace(/\D/g, ""),
-        last_appointment: selectedDate,
-      },
-      { onConflict: "user_id,email" }
-    ).catch(() => {
-      // Se não tiver constraint unique em email, insere normalmente
-      supabase.from("clients").insert({
-        user_id: ownerProfile.user_id,
-        name: form.name,
-        email: form.email,
-        whatsapp: form.whatsapp.replace(/\D/g, ""),
-        last_appointment: selectedDate,
-      });
-    });
-
-    setSubmitting(false);
-    setStep("done");
-  };
+CREATE POLICY "Authenticated can insert clients"
+ON clients FOR INSERT
+TO authenticated
+WITH CHECK (true);
 
   const whatsappConfirmUrl = useMemo(() => {
     if (!settings?.whatsapp || !selectedDate || !selectedTime) return "";
