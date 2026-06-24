@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { format, addDays, isBefore, startOfDay } from "date-fns";
+import { format, addDays, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { CalendarDays, Clock, CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -27,13 +27,6 @@ interface Profile {
   theme_color: string;
 }
 
-const fmt12 = (time: string) => {
-  const [h, m] = time.split(":").map(Number);
-  const period = h < 12 ? "AM" : "PM";
-  const h12 = h % 12 || 12;
-  return `${h12}:${String(m).padStart(2, "0")} ${period}`;
-};
-
 function generateSlots(openTime: string, closeTime: string, durationMin: number): string[] {
   const slots: string[] = [];
   const [oh, om] = openTime.split(":").map(Number);
@@ -54,69 +47,60 @@ function BookingPage() {
   const [settings, setSettings] = useState<BookingSettings | null>(null);
   const [ownerProfile, setOwnerProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-
-  // Step: 'date' | 'time' | 'form' | 'done'
   const [step, setStep] = useState<"date" | "time" | "form" | "done">("date");
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [selectedTime, setSelectedTime] = useState<string>("");
   const [takenSlots, setTakenSlots] = useState<Record<string, number>>({});
   const [form, setForm] = useState({ name: "", email: "", whatsapp: "", service: "" });
   const [submitting, setSubmitting] = useState(false);
-
-  // Calendar navigation
-  const [calendarOffset, setCalendarOffset] = useState(0); // weeks offset
+  const [calendarOffset, setCalendarOffset] = useState(0);
 
   useEffect(() => {
-  async function load() {
-    setLoading(true)
+    async function load() {
+      setLoading(true);
+      let profileData: Profile | null = null;
 
-    // Buscar perfil por slug primeiro
-    let profileData: Profile | null = null
+      const { data: bySlug } = await supabase
+        .from("profiles")
+        .select("user_id, business_name, logo_url, theme_color")
+        .eq("slug", slug)
+        .maybeSingle();
 
-    const { data: bySlug } = await supabase
-      .from('profiles')
-      .select('user_id, business_name, logo_url, theme_color')
-      .eq('slug', slug)
-      .maybeSingle()
+      if (bySlug) {
+        profileData = bySlug as Profile;
+      } else {
+        const { data: byId } = await supabase
+          .from("profiles")
+          .select("user_id, business_name, logo_url, theme_color")
+          .eq("user_id", slug)
+          .maybeSingle();
+        profileData = byId as Profile | null;
+      }
 
-    if (bySlug) {
-      profileData = bySlug as Profile
-    } else {
-      // Fallback: slug pode ser o user_id direto
-      const { data: byId } = await supabase
-        .from('profiles')
-        .select('user_id, business_name, logo_url, theme_color')
-        .eq('user_id', slug)
-        .maybeSingle()
-      profileData = byId as Profile | null
+      if (!profileData) {
+        setLoading(false);
+        return;
+      }
+      setOwnerProfile(profileData);
+
+      const { data: settingsData } = await supabase
+        .from("booking_settings")
+        .select("*")
+        .eq("user_id", profileData.user_id)
+        .maybeSingle();
+
+      if (!settingsData) {
+        setSettings(null);
+        setLoading(false);
+        return;
+      }
+
+      setSettings(settingsData as BookingSettings);
+      setLoading(false);
     }
+    load();
+  }, [slug]);
 
-    if (!profileData) {
-      setLoading(false)
-      return
-    }
-    setOwnerProfile(profileData)
-
-    const { data: settingsData } = await supabase
-      .from('booking_settings')
-      .select('*')
-      .eq('user_id', profileData.user_id)
-      .maybeSingle()
-
-    if (!settingsData) {
-      // Tem perfil mas não configurou agendamento ainda
-      setSettings(null)
-      setLoading(false)
-      return
-    }
-
-    setSettings(settingsData as BookingSettings)
-    setLoading(false)
-  }
-  load()
-}, [slug])
-
-  // Carregar slots ocupados para um mês (quando entra na etapa de seleção de data)
   useEffect(() => {
     if (!settings || !ownerProfile) return;
     const monthStart = format(new Date(), "yyyy-MM-01");
@@ -139,7 +123,6 @@ function BookingPage() {
       });
   }, [settings, ownerProfile]);
 
-  // Gerar os próximos 28 dias disponíveis
   const availableDates = useMemo(() => {
     if (!settings) return [];
     const dates: Date[] = [];
@@ -169,26 +152,63 @@ function BookingPage() {
     return (takenSlots[key] || 0) >= settings.max_per_slot;
   };
 
-  CREATE POLICY "Authenticated can insert agenda_events"
-ON agenda_events FOR INSERT
-TO authenticated
-WITH CHECK (true);
+  const submit = async () => {
+    if (!ownerProfile || !settings) return;
+    if (!form.name.trim() || !form.email.trim() || !form.whatsapp.trim()) return;
+    setSubmitting(true);
 
-CREATE POLICY "Authenticated can insert bookings"
-ON bookings FOR INSERT
-TO authenticated
-WITH CHECK (true);
+    try {
+      const { data: eventData } = await supabase
+        .from("agenda_events")
+        .insert({
+          user_id: ownerProfile.user_id,
+          title: form.service || `Agendamento — ${form.name}`,
+          date: selectedDate,
+          time: selectedTime,
+          description: `Agendado pelo link público. WhatsApp: ${form.whatsapp}`,
+          client_name: form.name,
+          service: form.service,
+          value: 0,
+        })
+        .select()
+        .single();
 
-CREATE POLICY "Authenticated can insert clients"
-ON clients FOR INSERT
-TO authenticated
-WITH CHECK (true);
+      await supabase.from("bookings").insert({
+        owner_id: ownerProfile.user_id,
+        client_name: form.name,
+        client_email: form.email,
+        client_whatsapp: form.whatsapp.replace(/\D/g, ""),
+        service: form.service,
+        date: selectedDate,
+        time: selectedTime,
+        status: "pending",
+        agenda_event_id: eventData?.id || null,
+      });
+
+      await supabase
+        .from("clients")
+        .insert({
+          user_id: ownerProfile.user_id,
+          name: form.name,
+          email: form.email,
+          whatsapp: form.whatsapp.replace(/\D/g, ""),
+          last_appointment: selectedDate,
+        })
+        .then(() => {})
+        .catch(() => {});
+
+      setStep("done");
+    } catch (err) {
+      console.error("Erro ao confirmar:", err);
+      alert("Erro ao confirmar agendamento. Tente novamente.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const whatsappConfirmUrl = useMemo(() => {
     if (!settings?.whatsapp || !selectedDate || !selectedTime) return "";
-    const dateLabel = selectedDate
-      ? format(new Date(selectedDate + "T12:00:00"), "dd/MM/yyyy", { locale: ptBR })
-      : "";
+    const dateLabel = format(new Date(selectedDate + "T12:00:00"), "dd/MM/yyyy", { locale: ptBR });
     const msg = encodeURIComponent(
       `Olá! Acabei de agendar um horário para ${form.service || "atendimento"} no dia ${dateLabel} às ${selectedTime}. Pode confirmar?`
     );
@@ -227,7 +247,6 @@ WITH CHECK (true);
 
   return (
     <div className="min-h-screen bg-[#0D0D0D] flex flex-col items-center py-8 px-4">
-      {/* Header */}
       <div className="flex flex-col items-center gap-3 mb-8">
         {ownerProfile.logo_url && (
           <img src={ownerProfile.logo_url} alt={ownerProfile.business_name} className="h-16 w-16 rounded-full object-cover" />
@@ -237,7 +256,6 @@ WITH CHECK (true);
       </div>
 
       <div className="w-full max-w-md">
-        {/* STEP 1: Escolher data */}
         {step === "date" && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -261,7 +279,6 @@ WITH CHECK (true);
                 </button>
               </div>
             </div>
-
             <div className="grid grid-cols-2 gap-2">
               {weekDates.map(d => {
                 const key = format(d, "yyyy-MM-dd");
@@ -281,7 +298,6 @@ WITH CHECK (true);
           </div>
         )}
 
-        {/* STEP 2: Escolher horário */}
         {step === "time" && (
           <div className="space-y-4">
             <div className="flex items-center gap-2">
@@ -293,7 +309,6 @@ WITH CHECK (true);
                 {format(new Date(selectedDate + "T12:00:00"), "dd 'de' MMMM", { locale: ptBR })}
               </h2>
             </div>
-
             <div className="grid grid-cols-3 gap-2">
               {slots.map(slot => {
                 const full = isSlotFull(slot);
@@ -317,7 +332,6 @@ WITH CHECK (true);
           </div>
         )}
 
-        {/* STEP 3: Dados do cliente */}
         {step === "form" && (
           <div className="space-y-4">
             <div className="flex items-center gap-2">
@@ -331,7 +345,6 @@ WITH CHECK (true);
                 </p>
               </div>
             </div>
-
             <div className="space-y-3">
               <input
                 className="w-full border border-white/10 rounded-xl px-4 py-3 text-sm bg-[#161616] text-white placeholder:text-white/30 focus:border-[#F2490C] outline-none"
@@ -360,7 +373,6 @@ WITH CHECK (true);
                 onChange={e => setForm(f => ({ ...f, service: e.target.value }))}
               />
             </div>
-
             <button
               onClick={submit}
               disabled={submitting || !form.name || !form.email || !form.whatsapp}
@@ -371,7 +383,6 @@ WITH CHECK (true);
           </div>
         )}
 
-        {/* STEP 4: Confirmado */}
         {step === "done" && (
           <div className="text-center space-y-5 py-4">
             <CheckCircle2 className="h-16 w-16 text-emerald-400 mx-auto" />
@@ -381,13 +392,12 @@ WITH CHECK (true);
                 {format(new Date(selectedDate + "T12:00:00"), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })} às {selectedTime}
               </p>
             </div>
-
             {settings.whatsapp && (
               <div className="space-y-2">
                 <p className="text-white/60 text-sm">
                   Clique abaixo para confirmar com o estabelecimento pelo WhatsApp:
                 </p>
-                <a
+                
                   href={whatsappConfirmUrl}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -400,7 +410,6 @@ WITH CHECK (true);
                 </a>
               </div>
             )}
-
             <p className="text-white/30 text-xs">
               Até logo, {form.name.split(" ")[0]}! 👋
             </p>
