@@ -97,19 +97,28 @@ function ConfigPage() {
   };
 
   const save = async () => {
-    if (!profile?.user_id) return;
-    setSaving(true);
-    const { error } = await supabase
-      .from("profiles")
-      .upsert(
-        { user_id: profile.user_id, business_name: name, theme_color: color, whatsapp },
-        { onConflict: "user_id" }
-      );
-    setSaving(false);
-    if (error) return toast.error(error.message);
-    toast.success("Configurações salvas");
-    setProfile({ ...profile, business_name: name, theme_color: color });
-  };
+  if (!profile?.user_id) return
+  setSaving(true)
+
+  // Gerar slug a partir do nome
+  const newSlug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .trim()
+
+  const { error } = await supabase
+    .from('profiles')
+    .upsert(
+      { user_id: profile.user_id, business_name: name, theme_color: color, whatsapp, slug: newSlug },
+      { onConflict: 'user_id' }
+    )
+  setSaving(false)
+  if (error) return toast.error(error.message)
+  toast.success('Configurações salvas')
+  setProfile({ ...profile, business_name: name, theme_color: color })
+}
 
   const saveBooking = async () => {
     if (!profile?.user_id) return;
