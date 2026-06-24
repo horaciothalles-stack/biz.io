@@ -3,9 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/app-context";
+import { useAgenda } from "@/hooks/useAgenda";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowDownCircle, ArrowUpCircle, TrendingUp, Target } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, TrendingUp, Target, CalendarDays } from "lucide-react";
 import { AreaChart, Area, XAxis, ResponsiveContainer, Tooltip } from "recharts";
 import { format, startOfMonth, endOfMonth, addMonths, getDate, getDaysInMonth, isToday, isYesterday, parseISO, subDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -22,8 +23,10 @@ function DashboardPage() {
   const now = new Date();
   const [monthKey, setMonthKey] = useState(() => format(now, "yyyy-MM"));
 
+  const { getMonthlyForecast } = useAgenda();
+  const forecast = getMonthlyForecast(monthKey);
+
   const monthOptions = useMemo(() => {
-    // 24 months back, 3 months forward
     const opts: { value: string; label: string }[] = [];
     for (let i = -24; i <= 3; i++) {
       const d = addMonths(now, i);
@@ -73,16 +76,12 @@ function DashboardPage() {
   const profit = income - expense;
   const targetNum = Number(goal?.revenue_target ?? 0);
   const progress = targetNum > 0 ? Math.min(100, (income / targetNum) * 100) : 0;
+  const progressWithForecast = targetNum > 0 ? Math.min(100, ((income + forecast) / targetNum) * 100) : 0;
 
   // Aggregate per week (1-4/5)
   const totalDays = getDaysInMonth(monthStart);
   const weeks: { label: string; Saldo: number }[] = [];
-  const weekRanges = [
-    [1, 7],
-    [8, 14],
-    [15, 21],
-    [22, totalDays],
-  ];
+  const weekRanges = [[1, 7], [8, 14], [15, 21], [22, totalDays]];
   weekRanges.forEach((range, i) => {
     const [a, b] = range;
     const sum = txs
@@ -131,7 +130,7 @@ function DashboardPage() {
         </Select>
       </header>
 
-      {/* Meta do mês — Fator Uau */}
+      {/* Meta do mês com previsão */}
       <Card className="rounded-2xl p-5">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -148,14 +147,31 @@ function DashboardPage() {
             </Link>
           )}
         </div>
-        <div className="h-3 rounded-full bg-muted overflow-hidden">
+
+        {/* Barra com realizado + previsto */}
+        <div className="h-3 rounded-full bg-muted overflow-hidden relative">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-success to-success/60 transition-all duration-700"
+            className="absolute h-full rounded-full bg-gradient-to-r from-success to-success/60 transition-all duration-700"
             style={{ width: `${progress}%` }}
           />
+          {forecast > 0 && (
+            <div
+              className="absolute h-full rounded-full bg-blue-400/40 transition-all duration-700"
+              style={{ left: `${progress}%`, width: `${Math.min(progressWithForecast - progress, 100 - progress)}%` }}
+            />
+          )}
         </div>
+
         <div className="flex justify-between mt-2 text-xs text-muted-foreground tabular-nums">
-          <span><span className="font-bold text-foreground">{fmt(income)}</span> faturado</span>
+          <div className="flex items-center gap-3">
+            <span><span className="font-bold text-foreground">{fmt(income)}</span> faturado</span>
+            {forecast > 0 && (
+              <span className="flex items-center gap-1">
+                <CalendarDays className="h-3 w-3 text-blue-400" />
+                <span className="font-bold text-blue-400">{fmt(forecast)}</span> previsto
+              </span>
+            )}
+          </div>
           <span>meta <span className="font-bold text-foreground">{targetNum > 0 ? fmt(targetNum) : "—"}</span></span>
         </div>
       </Card>
@@ -165,6 +181,23 @@ function DashboardPage() {
         <StatCard label="Despesas Totais" value={fmt(expense)} icon={ArrowDownCircle} tone="destructive" />
         <StatCard label="Lucro Real" value={fmt(profit)} icon={TrendingUp} tone="primary" />
       </div>
+
+      {/* Faturamento Previsto (agenda) */}
+      {forecast > 0 && (
+        <Card className="rounded-2xl p-4 border-blue-500/20 bg-blue-500/5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <CalendarDays className="h-4 w-4 text-blue-400" />
+              <span className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground">
+                Faturamento Previsto (Agenda)
+              </span>
+            </div>
+            <Link to="/agenda" className="text-xs text-blue-400 hover:underline">Ver agenda →</Link>
+          </div>
+          <p className="mt-2 text-2xl font-bold tracking-tight tabular-nums text-blue-400">{fmt(forecast)}</p>
+          <p className="text-xs text-muted-foreground mt-1">Soma dos atendimentos futuros com valor cadastrado neste mês</p>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <Card className="rounded-2xl p-5">
@@ -240,10 +273,7 @@ function DashboardPage() {
 }
 
 function StatCard({
-  label,
-  value,
-  icon: Icon,
-  tone,
+  label, value, icon: Icon, tone,
 }: {
   label: string;
   value: string;
