@@ -3,11 +3,14 @@ import { supabase } from '@/integrations/supabase/client'
 
 export interface AgendaEvent {
   id: string
+  user_id: string
   title: string
-  date: string       // ISO: "2026-05-25"
+  date: string       // ISO: "2026-06-22"
   time: string       // "09:00"
   description: string
-  user_id: string
+  client_name: string
+  service: string
+  value: number
 }
 
 export function useAgenda() {
@@ -24,8 +27,9 @@ export function useAgenda() {
       .from('agenda_events')
       .select('*')
       .order('date', { ascending: true })
+      .order('time', { ascending: true })
 
-    if (!error && data) setEvents(data)
+    if (!error && data) setEvents(data as AgendaEvent[])
     setLoading(false)
   }
 
@@ -39,7 +43,7 @@ export function useAgenda() {
       .select()
       .single()
 
-    if (!error && data) setEvents(prev => [...prev, data])
+    if (!error && data) setEvents(prev => [...prev, data as AgendaEvent])
   }
 
   async function deleteEvent(id: string) {
@@ -47,5 +51,13 @@ export function useAgenda() {
     setEvents(prev => prev.filter(e => e.id !== id))
   }
 
-  return { events, loading, addEvent, deleteEvent, refetch: fetchEvents }
+  // Soma dos valores de eventos futuros no mês informado (faturamento previsto)
+  function getMonthlyForecast(monthKey: string): number {
+    const today = new Date().toISOString().slice(0, 10)
+    return events
+      .filter(e => e.date.startsWith(monthKey) && e.date >= today && e.value > 0)
+      .reduce((sum, e) => sum + Number(e.value), 0)
+  }
+
+  return { events, loading, addEvent, deleteEvent, refetch: fetchEvents, getMonthlyForecast }
 }
