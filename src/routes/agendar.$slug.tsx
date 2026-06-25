@@ -154,7 +154,7 @@ function BookingPage() {
           value: 0,
         })
         .select()
-        .single();
+        .maybeSingle();
       await supabase.from("bookings").insert({
         owner_id: ownerProfile.user_id,
         client_name: form.name,
