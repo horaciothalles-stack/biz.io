@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { format, addDays, startOfDay } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarDays, Clock, CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, Clock, CheckCircle2, ChevronLeft, ChevronRight, Check } from "lucide-react";
 
 export const Route = createFileRoute("/agendar/$slug")({
   component: BookingPage,
@@ -27,6 +27,12 @@ interface Profile {
   theme_color: string;
 }
 
+interface Product {
+  id: string;
+  name: string;
+  price: number;
+}
+
 function generateSlots(openTime: string, closeTime: string, durationMin: number): string[] {
   const slots: string[] = [];
   const [oh, om] = openTime.split(":").map(Number);
@@ -42,16 +48,20 @@ function generateSlots(openTime: string, closeTime: string, durationMin: number)
   return slots;
 }
 
+const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
 function BookingPage() {
   const { slug } = Route.useParams();
   const [settings, setSettings] = useState<BookingSettings | null>(null);
   const [ownerProfile, setOwnerProfile] = useState<Profile | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState<"date" | "time" | "form" | "done">("date");
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [selectedTime, setSelectedTime] = useState<string>("");
   const [takenSlots, setTakenSlots] = useState<Record<string, number>>({});
-  const [form, setForm] = useState({ name: "", email: "", whatsapp: "", service: "" });
+  const [selectedServices, setSelectedServices] = useState<Product[]>([]);
+  const [form, setForm] = useState({ name: "", email: "", whatsapp: "" });
   const [submitting, setSubmitting] = useState(false);
   const [calendarOffset, setCalendarOffset] = useState(0);
 
@@ -76,6 +86,7 @@ function BookingPage() {
       }
       if (!profileData) { setLoading(false); return; }
       setOwnerProfile(profileData);
+
       const { data: settingsData } = await supabase
         .from("booking_settings")
         .select("*")
@@ -83,6 +94,14 @@ function BookingPage() {
         .maybeSingle();
       if (!settingsData) { setSettings(null); setLoading(false); return; }
       setSettings(settingsData as BookingSettings);
+
+      const { data: productsData } = await supabase
+        .from("products")
+        .select("id, name, price")
+        .eq("user_id", profileData.user_id)
+        .order("name");
+      setProducts((productsData || []) as Product[]);
+
       setLoading(false);
     }
     load();
@@ -136,22 +155,33 @@ function BookingPage() {
     return (takenSlots[key] || 0) >= settings.max_per_slot;
   };
 
+  const totalValue = useMemo(() => selectedServices.reduce((s, p) => s + p.price, 0), [selectedServices]);
+
+  const toggleService = (product: Product) => {
+    setSelectedServices(prev =>
+      prev.find(p => p.id === product.id)
+        ? prev.filter(p => p.id !== product.id)
+        : [...prev, product]
+    );
+  };
+
   const submit = async () => {
     if (!ownerProfile || !settings) return;
     if (!form.name.trim() || !form.email.trim() || !form.whatsapp.trim()) return;
     setSubmitting(true);
+    const serviceLabel = selectedServices.map(s => s.name).join(", ") || "Atendimento";
     try {
       const { data: eventData } = await supabase
         .from("agenda_events")
         .insert({
           user_id: ownerProfile.user_id,
-          title: form.service || `Agendamento — ${form.name}`,
+          title: serviceLabel,
           date: selectedDate,
           time: selectedTime,
           description: `Agendado pelo link público. WhatsApp: ${form.whatsapp}`,
           client_name: form.name,
-          service: form.service,
-          value: 0,
+          service: serviceLabel,
+          value: totalValue,
         })
         .select()
         .maybeSingle();
@@ -160,7 +190,7 @@ function BookingPage() {
         client_name: form.name,
         client_email: form.email,
         client_whatsapp: form.whatsapp.replace(/\D/g, ""),
-        service: form.service,
+        service: serviceLabel,
         date: selectedDate,
         time: selectedTime,
         status: "pending",
@@ -185,11 +215,12 @@ function BookingPage() {
   const whatsappConfirmUrl = useMemo(() => {
     if (!settings?.whatsapp || !selectedDate || !selectedTime) return "";
     const dateLabel = format(new Date(selectedDate + "T12:00:00"), "dd/MM/yyyy", { locale: ptBR });
+    const serviceLabel = selectedServices.length > 0 ? selectedServices.map(s => s.name).join(", ") : "atendimento";
     const msg = encodeURIComponent(
-      `Olá! Acabei de agendar um horário para ${form.service || "atendimento"} no dia ${dateLabel} às ${selectedTime}. Pode confirmar?`
+      `Olá! Acabei de agendar um horário para ${serviceLabel} no dia ${dateLabel} às ${selectedTime}. Pode confirmar?`
     );
     return `https://wa.me/${settings.whatsapp.replace(/\D/g, "")}?text=${msg}`;
-  }, [settings?.whatsapp, selectedDate, selectedTime, form.service]);
+  }, [settings?.whatsapp, selectedDate, selectedTime, selectedServices]);
 
   if (loading) return (
     <div className="min-h-screen bg-[#0D0D0D] flex items-center justify-center">
@@ -290,14 +321,43 @@ function BookingPage() {
                 <p className="text-white/40 text-xs">{format(new Date(selectedDate + "T12:00:00"), "dd/MM/yyyy", { locale: ptBR })} às {selectedTime}</p>
               </div>
             </div>
+
+            {products.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-white/60 text-xs font-medium uppercase tracking-wide">Serviços (opcional)</p>
+                <div className="space-y-2">
+                  {products.map(product => {
+                    const selected = !!selectedServices.find(s => s.id === product.id);
+                    return (
+                      <button key={product.id} onClick={() => toggleService(product)}
+                        className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all ${selected ? "border-[#F2490C] bg-[#F2490C]/10" : "border-white/10 bg-[#161616] hover:border-white/30"}`}>
+                        <div className="flex items-center gap-3">
+                          <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 ${selected ? "border-[#F2490C] bg-[#F2490C]" : "border-white/30"}`}>
+                            {selected && <Check className="h-3 w-3 text-white" />}
+                          </div>
+                          <span className="text-white text-sm">{product.name}</span>
+                        </div>
+                        <span className="text-[#F2490C] text-sm font-semibold">{fmt(product.price)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {selectedServices.length > 0 && (
+                  <div className="flex justify-between items-center px-1 pt-1">
+                    <span className="text-white/50 text-xs">{selectedServices.length} serviço(s) selecionado(s)</span>
+                    <span className="text-white font-semibold text-sm">{fmt(totalValue)}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="space-y-3">
               <input className="w-full border border-white/10 rounded-xl px-4 py-3 text-sm bg-[#161616] text-white placeholder:text-white/30 focus:border-[#F2490C] outline-none" placeholder="Seu nome *" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
               <input type="email" className="w-full border border-white/10 rounded-xl px-4 py-3 text-sm bg-[#161616] text-white placeholder:text-white/30 focus:border-[#F2490C] outline-none" placeholder="Seu email *" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
               <input className="w-full border border-white/10 rounded-xl px-4 py-3 text-sm bg-[#161616] text-white placeholder:text-white/30 focus:border-[#F2490C] outline-none" placeholder="Seu WhatsApp * (com DDD)" value={form.whatsapp} onChange={e => setForm(f => ({ ...f, whatsapp: e.target.value }))} inputMode="tel" />
-              <input className="w-full border border-white/10 rounded-xl px-4 py-3 text-sm bg-[#161616] text-white placeholder:text-white/30 focus:border-[#F2490C] outline-none" placeholder="Serviço desejado (opcional)" value={form.service} onChange={e => setForm(f => ({ ...f, service: e.target.value }))} />
             </div>
             <button onClick={submit} disabled={submitting || !form.name || !form.email || !form.whatsapp} className="w-full py-3.5 rounded-xl bg-[#F2490C] text-white font-bold hover:opacity-90 transition-opacity disabled:opacity-40">
-              {submitting ? "Confirmando…" : "Confirmar agendamento"}
+              {submitting ? "Confirmando…" : `Confirmar agendamento${totalValue > 0 ? " · " + fmt(totalValue) : ""}`}
             </button>
           </div>
         )}
@@ -307,6 +367,7 @@ function BookingPage() {
             <div>
               <h2 className="text-white font-bold text-xl">Agendamento confirmado!</h2>
               <p className="text-white/50 text-sm mt-1">{format(new Date(selectedDate + "T12:00:00"), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })} às {selectedTime}</p>
+              {totalValue > 0 && <p className="text-[#F2490C] font-semibold mt-1">{fmt(totalValue)}</p>}
             </div>
             {settings.whatsapp && (
               <div className="space-y-2">
