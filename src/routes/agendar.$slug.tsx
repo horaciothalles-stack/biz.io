@@ -171,7 +171,7 @@ function BookingPage() {
     setSubmitting(true);
     const serviceLabel = selectedServices.map(s => s.name).join(", ") || "Atendimento";
     try {
-      const { data: eventData } = await supabase
+      await supabase
         .from("agenda_events")
         .insert({
           user_id: ownerProfile.user_id,
@@ -182,9 +182,8 @@ function BookingPage() {
           client_name: form.name,
           service: serviceLabel,
           value: totalValue,
-        })
-        .select()
-        .maybeSingle();
+        });
+      const eventData = null;
       await supabase.from("bookings").insert({
         owner_id: ownerProfile.user_id,
         client_name: form.name,
