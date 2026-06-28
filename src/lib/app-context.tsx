@@ -12,11 +12,11 @@ export type Profile = {
   theme_color: string;
   is_dark_mode: boolean;
   plan: Plan;
-  trial_ends_at: string | null;
+   trial_ends_at: string | null;
   trial_plan: "essencial" | "pro";
   slug: string | null;
   whatsapp: string | null;
-};
+};  
 
 type AppCtx = {
   userId: string | null;
