@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Upload, Wallet, Link as LinkIcon, Copy, Check } from "lucide-react";
+import { Upload, Wallet, Link as LinkIcon, Copy, Check, KeyRound } from "lucide-react";
 
 export const Route = createFileRoute("/_app/configuracoes")({
   component: ConfigPage,
@@ -41,6 +41,11 @@ function ConfigPage() {
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // Password fields
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
+
   // Booking fields
   const [bookingActive, setBookingActive] = useState(false);
   const [availableDays, setAvailableDays] = useState<number[]>([1, 2, 3, 4, 5]);
@@ -54,9 +59,9 @@ function ConfigPage() {
 
   useEffect(() => {
     if (profile) {
-      setName(profile.business_name);
-      setColor(profile.theme_color);
-      setWhatsapp((profile as any).whatsapp || "");
+      setName(profile.business_name ?? "");
+      setColor(profile.theme_color ?? "#6366f1");
+      setWhatsapp(profile.whatsapp ?? "");
     }
   }, [profile]);
 
@@ -81,7 +86,7 @@ function ConfigPage() {
   }, [isPro, profile?.user_id]);
 
   const bookingUrl = profile
-    ? `${window.location.origin}/agendar/${(profile as any).slug || profile.user_id}`
+    ? `${window.location.origin}/agendar/${profile.slug || profile.user_id}`
     : "";
 
   const copyUrl = () => {
@@ -97,28 +102,42 @@ function ConfigPage() {
   };
 
   const save = async () => {
-  if (!profile?.user_id) return
-  setSaving(true)
+    if (!profile?.user_id) return;
+    setSaving(true);
 
-  // Gerar slug a partir do nome
-  const newSlug = name
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .trim()
+    const newSlug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
+      .trim();
 
-  const { error } = await supabase
-    .from('profiles')
-    .upsert(
-      { user_id: profile.user_id, business_name: name, theme_color: color, whatsapp, slug: newSlug },
-      { onConflict: 'user_id' }
-    )
-  setSaving(false)
-  if (error) return toast.error(error.message)
-  toast.success('Configurações salvas')
-  setProfile({ ...profile, business_name: name, theme_color: color })
-}
+    const { error } = await supabase
+      .from("profiles")
+      .upsert(
+        { user_id: profile.user_id, business_name: name, theme_color: color, whatsapp, slug: newSlug },
+        { onConflict: "user_id" }
+      );
+    setSaving(false);
+    if (error) return toast.error(error.message);
+    toast.success("Configurações salvas");
+    setProfile({ ...profile, business_name: name, theme_color: color, whatsapp, slug: newSlug });
+  };
+
+  const savePassword = async () => {
+    if (!newPassword) return toast.error("Digite uma nova senha.");
+    if (newPassword.length < 6) return toast.error("A senha deve ter pelo menos 6 caracteres.");
+    if (newPassword !== confirmPassword) return toast.error("As senhas não coincidem.");
+
+    setSavingPassword(true);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setSavingPassword(false);
+
+    if (error) return toast.error(error.message);
+    toast.success("Senha atualizada com sucesso!");
+    setNewPassword("");
+    setConfirmPassword("");
+  };
 
   const saveBooking = async () => {
     if (!profile?.user_id) return;
@@ -186,75 +205,126 @@ function ConfigPage() {
 
       {/* Tab: Perfil */}
       {tab === "profile" && (
-        <Card className="rounded-2xl p-6 space-y-6">
-          <div className="flex items-center gap-4">
-            <div className="h-16 w-16 rounded-2xl overflow-hidden bg-primary grid place-items-center shrink-0">
-              {profile?.logo_url ? (
-                <img src={profile.logo_url} alt="logo" className="h-full w-full object-cover" />
-              ) : (
-                <Wallet className="h-7 w-7 text-primary-foreground" />
-              )}
-            </div>
-            <div className="flex-1">
-              <Label className="mb-2 block">Logo</Label>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
-              />
-              <Button variant="outline" className="rounded-xl" onClick={() => fileRef.current?.click()}>
-                <Upload className="h-4 w-4 mr-2" /> Enviar logo
-              </Button>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Nome da empresa</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} className="rounded-xl h-11" />
-          </div>
-
-          <div className="space-y-2">
-            <Label>WhatsApp do negócio (para link de contato)</Label>
-            <Input
-              value={whatsapp}
-              onChange={(e) => setWhatsapp(e.target.value)}
-              placeholder="5583999999999"
-              className="rounded-xl h-11"
-              inputMode="tel"
-            />
-            <p className="text-xs text-muted-foreground">Código do país + DDD + número. Ex: 5583999999999</p>
-          </div>
-
-          <div className="space-y-3">
-            <Label>Cor primária da marca</Label>
-            <div className="flex items-center gap-3">
-              <input
-                type="color"
-                value={color}
-                onChange={(e) => setColor(e.target.value)}
-                className="h-12 w-16 rounded-xl border border-border bg-transparent cursor-pointer"
-              />
-              <Input value={color} onChange={(e) => setColor(e.target.value)} className="rounded-xl h-12 font-mono uppercase" />
-            </div>
-            <div className="grid grid-cols-6 gap-2">
-              {PRESET_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setColor(c)}
-                  className={`h-10 rounded-xl border-2 transition-all ${color.toLowerCase() === c ? "border-foreground scale-95" : "border-transparent"}`}
-                  style={{ backgroundColor: c }}
+        <div className="space-y-4">
+          <Card className="rounded-2xl p-6 space-y-6">
+            {/* Logo */}
+            <div className="flex items-center gap-4">
+              <div className="h-16 w-16 rounded-2xl overflow-hidden bg-primary grid place-items-center shrink-0">
+                {profile?.logo_url ? (
+                  <img src={profile.logo_url} alt="logo" className="h-full w-full object-cover" />
+                ) : (
+                  <Wallet className="h-7 w-7 text-primary-foreground" />
+                )}
+              </div>
+              <div className="flex-1">
+                <Label className="mb-2 block">Logo</Label>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
                 />
-              ))}
+                <Button variant="outline" className="rounded-xl" onClick={() => fileRef.current?.click()}>
+                  <Upload className="h-4 w-4 mr-2" /> Enviar logo
+                </Button>
+              </div>
             </div>
-          </div>
 
-          <Button onClick={save} disabled={saving} className="w-full h-11 rounded-xl">
-            {saving ? "Salvando…" : "Salvar alterações"}
-          </Button>
-        </Card>
+            {/* Nome */}
+            <div className="space-y-2">
+              <Label>Nome da empresa</Label>
+              <Input value={name} onChange={(e) => setName(e.target.value)} className="rounded-xl h-11" />
+            </div>
+
+            {/* WhatsApp */}
+            <div className="space-y-2">
+              <Label>WhatsApp do negócio (para link de contato)</Label>
+              <Input
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                placeholder="5583999999999"
+                className="rounded-xl h-11"
+                inputMode="tel"
+              />
+              <p className="text-xs text-muted-foreground">Código do país + DDD + número. Ex: 5583999999999</p>
+            </div>
+
+            {/* Cor */}
+            <div className="space-y-3">
+              <Label>Cor primária da marca</Label>
+              <div className="flex items-center gap-3">
+                <input
+                  type="color"
+                  value={color}
+                  onChange={(e) => setColor(e.target.value)}
+                  className="h-12 w-16 rounded-xl border border-border bg-transparent cursor-pointer"
+                />
+                <Input value={color} onChange={(e) => setColor(e.target.value)} className="rounded-xl h-12 font-mono uppercase" />
+              </div>
+              <div className="grid grid-cols-6 gap-2">
+                {PRESET_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setColor(c)}
+                    className={`h-10 rounded-xl border-2 transition-all ${color.toLowerCase() === c ? "border-foreground scale-95" : "border-transparent"}`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <Button onClick={save} disabled={saving} className="w-full h-11 rounded-xl">
+              {saving ? "Salvando…" : "Salvar alterações"}
+            </Button>
+          </Card>
+
+          {/* Segurança — troca de senha */}
+          <Card className="rounded-2xl p-6 space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-muted grid place-items-center shrink-0">
+                <KeyRound className="h-4 w-4 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold">Segurança</p>
+                <p className="text-xs text-muted-foreground">Altere sua senha de acesso.</p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Nova senha</Label>
+              <Input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Mínimo 6 caracteres"
+                className="rounded-xl h-11"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Confirmar nova senha</Label>
+              <Input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && savePassword()}
+                placeholder="Repita a senha"
+                className="rounded-xl h-11"
+              />
+            </div>
+
+            <Button
+              onClick={savePassword}
+              disabled={savingPassword}
+              variant="outline"
+              className="w-full h-11 rounded-xl"
+            >
+              {savingPassword ? "Salvando…" : "Alterar senha"}
+            </Button>
+          </Card>
+        </div>
       )}
 
       {/* Tab: Agendamento público */}
@@ -314,21 +384,11 @@ function ConfigPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Abertura</Label>
-                <Input
-                  type="time"
-                  value={openTime}
-                  onChange={e => setOpenTime(e.target.value)}
-                  className="rounded-xl h-11"
-                />
+                <Input type="time" value={openTime} onChange={e => setOpenTime(e.target.value)} className="rounded-xl h-11" />
               </div>
               <div className="space-y-1.5">
                 <Label>Fechamento</Label>
-                <Input
-                  type="time"
-                  value={closeTime}
-                  onChange={e => setCloseTime(e.target.value)}
-                  className="rounded-xl h-11"
-                />
+                <Input type="time" value={closeTime} onChange={e => setCloseTime(e.target.value)} className="rounded-xl h-11" />
               </div>
             </div>
 
@@ -336,28 +396,15 @@ function ConfigPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Duração por atendimento (min)</Label>
-                <Input
-                  type="number"
-                  min="15"
-                  step="15"
-                  value={slotDuration}
-                  onChange={e => setSlotDuration(e.target.value)}
-                  className="rounded-xl h-11"
-                />
+                <Input type="number" min="15" step="15" value={slotDuration} onChange={e => setSlotDuration(e.target.value)} className="rounded-xl h-11" />
               </div>
               <div className="space-y-1.5">
                 <Label>Máx. clientes por horário</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  value={maxPerSlot}
-                  onChange={e => setMaxPerSlot(e.target.value)}
-                  className="rounded-xl h-11"
-                />
+                <Input type="number" min="1" value={maxPerSlot} onChange={e => setMaxPerSlot(e.target.value)} className="rounded-xl h-11" />
               </div>
             </div>
 
-            {/* WhatsApp para confirmação */}
+            {/* WhatsApp */}
             <div className="space-y-1.5">
               <Label>WhatsApp para confirmação de agendamento</Label>
               <Input

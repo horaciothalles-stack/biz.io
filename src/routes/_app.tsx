@@ -22,14 +22,17 @@ function AppLayout() {
 
   useEffect(() => {
     if (loading) return;
+
+    // Não autenticado → vai para login
     if (!userId) {
       nav({ to: "/auth" });
       return;
     }
+
+    // Trial vencido ou sem plano → vai para upgrade (SEM deslogar)
     if (userId && profile !== null && !hasAccess) {
-      supabase.auth.signOut().then(() => {
-        nav({ to: "/auth" });
-      });
+      nav({ to: "/upgrade" });
+      return;
     }
   }, [loading, userId, hasAccess, profile, nav]);
 
