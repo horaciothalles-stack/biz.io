@@ -7,94 +7,253 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.5"
-  }
   public: {
     Tables: {
-      categories: {
+      agenda_events: {
         Row: {
-          created_at: string
           id: string
-          name: string
-          type: Database["public"]["Enums"]["transaction_type"]
           user_id: string
+          title: string
+          date: string
+          time: string
+          description: string | null
+          created_at: string | null
+          client_name: string
+          service: string
+          value: number
         }
         Insert: {
-          created_at?: string
           id?: string
-          name: string
-          type: Database["public"]["Enums"]["transaction_type"]
           user_id: string
+          title: string
+          date: string
+          time: string
+          description?: string | null
+          created_at?: string | null
+          client_name: string
+          service: string
+          value: number
         }
         Update: {
-          created_at?: string
           id?: string
-          name?: string
-          type?: Database["public"]["Enums"]["transaction_type"]
           user_id?: string
+          title?: string
+          date?: string
+          time?: string
+          description?: string | null
+          created_at?: string | null
+          client_name?: string
+          service?: string
+          value?: number
+        }
+        Relationships: []
+      }
+      booking_settings: {
+        Row: {
+          id: string
+          user_id: string
+          available_days: string[]
+          open_time: string
+          close_time: string
+          slot_duration: number
+          max_per_slot: number
+          whatsapp: string
+          active: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          available_days: string[]
+          open_time: string
+          close_time: string
+          slot_duration: number
+          max_per_slot: number
+          whatsapp: string
+          active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          available_days?: string[]
+          open_time?: string
+          close_time?: string
+          slot_duration?: number
+          max_per_slot?: number
+          whatsapp?: string
+          active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      bookings: {
+        Row: {
+          id: string
+          owner_id: string
+          client_name: string
+          client_email: string
+          client_whatsapp: string
+          service: string
+          date: string
+          time: string
+          value: number
+          status: string
+          agenda_event_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          client_name: string
+          client_email: string
+          client_whatsapp: string
+          service: string
+          date: string
+          time: string
+          value: number
+          status?: string
+          agenda_event_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          client_name?: string
+          client_email?: string
+          client_whatsapp?: string
+          service?: string
+          date?: string
+          time?: string
+          value?: number
+          status?: string
+          agenda_event_id?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_agenda_event_id_fkey"
+            columns: ["agenda_event_id"]
+            isOneToOne: false
+            referencedRelation: "agenda_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      categories: {
+        Row: {
+          id: string
+          user_id: string
+          name: string
+          type: string
+          created_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          name: string
+          type: string
+          created_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          name?: string
+          type?: string
+          created_at?: string | null
+        }
+        Relationships: []
+      }
+      clients: {
+        Row: {
+          id: string
+          user_id: string
+          name: string
+          phone: string
+          email: string
+          whatsapp: string
+          last_appointment: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          name: string
+          phone: string
+          email: string
+          whatsapp: string
+          last_appointment?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          name?: string
+          phone?: string
+          email?: string
+          whatsapp?: string
+          last_appointment?: string | null
+          created_at?: string
+          updated_at?: string
         }
         Relationships: []
       }
       monthly_goals: {
         Row: {
-          created_at: string
           id: string
+          user_id: string
           month: string
           revenue_target: number
-          updated_at: string
-          user_id: string
+          created_at: string | null
         }
         Insert: {
-          created_at?: string
           id?: string
-          month: string
-          revenue_target?: number
-          updated_at?: string
           user_id: string
+          month: string
+          revenue_target: number
+          created_at?: string | null
         }
         Update: {
-          created_at?: string
           id?: string
+          user_id?: string
           month?: string
           revenue_target?: number
-          updated_at?: string
-          user_id?: string
+          created_at?: string | null
         }
         Relationships: []
       }
       products: {
         Row: {
-          category_id: string | null
-          created_at: string
           id: string
+          user_id: string
           name: string
           price: number
           type: string
-          updated_at: string
-          user_id: string
+          category_id: string | null
+          created_at: string | null
         }
         Insert: {
-          category_id?: string | null
-          created_at?: string
           id?: string
-          name: string
-          price?: number
-          type: string
-          updated_at?: string
           user_id: string
+          name: string
+          price: number
+          type: string
+          category_id?: string | null
+          created_at?: string | null
         }
         Update: {
-          category_id?: string | null
-          created_at?: string
           id?: string
+          user_id?: string
           name?: string
           price?: number
           type?: string
-          updated_at?: string
-          user_id?: string
+          category_id?: string | null
+          created_at?: string | null
         }
         Relationships: [
           {
@@ -108,69 +267,89 @@ export type Database = {
       }
       profiles: {
         Row: {
-          business_name: string
-          created_at: string
           id: string
-          is_dark_mode: boolean
-          logo_url: string | null
-          theme_color: string
-          updated_at: string
           user_id: string
+          business_name: string | null
+          logo_url: string | null
+          theme_color: string | null
+          is_dark_mode: boolean | null
+          plan: string
+          trial_ends_at: string | null
+          slug: string | null
+          whatsapp: string
+          trial_plan: string
         }
         Insert: {
-          business_name?: string
-          created_at?: string
           id?: string
-          is_dark_mode?: boolean
-          logo_url?: string | null
-          theme_color?: string
-          updated_at?: string
           user_id: string
+          business_name?: string | null
+          logo_url?: string | null
+          theme_color?: string | null
+          is_dark_mode?: boolean | null
+          plan?: string
+          trial_ends_at?: string | null
+          slug?: string | null
+          whatsapp?: string
+          trial_plan?: string
         }
         Update: {
-          business_name?: string
-          created_at?: string
           id?: string
-          is_dark_mode?: boolean
-          logo_url?: string | null
-          theme_color?: string
-          updated_at?: string
           user_id?: string
+          business_name?: string | null
+          logo_url?: string | null
+          theme_color?: string | null
+          is_dark_mode?: boolean | null
+          plan?: string
+          trial_ends_at?: string | null
+          slug?: string | null
+          whatsapp?: string
+          trial_plan?: string
         }
         Relationships: []
       }
       transactions: {
         Row: {
-          amount: number
-          category: string
-          created_at: string
-          date: string
-          description: string
           id: string
-          type: Database["public"]["Enums"]["transaction_type"]
           user_id: string
+          type: string
+          amount: number
+          description: string | null
+          category_id: string | null
+          date: string
+          created_at: string | null
+          category: string | null
         }
         Insert: {
-          amount: number
-          category: string
-          created_at?: string
-          date?: string
-          description?: string
           id?: string
-          type: Database["public"]["Enums"]["transaction_type"]
           user_id: string
+          type: string
+          amount: number
+          description?: string | null
+          category_id?: string | null
+          date: string
+          created_at?: string | null
+          category?: string | null
         }
         Update: {
-          amount?: number
-          category?: string
-          created_at?: string
-          date?: string
-          description?: string
           id?: string
-          type?: Database["public"]["Enums"]["transaction_type"]
           user_id?: string
+          type?: string
+          amount?: number
+          description?: string | null
+          category_id?: string | null
+          date?: string
+          created_at?: string | null
+          category?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "transactions_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -180,7 +359,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      transaction_type: "income" | "expense"
+      [_ in never]: never
     }
     CompositeTypes: {
       [_ in never]: never
@@ -188,25 +367,21 @@ export type Database = {
   }
 }
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
-
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = Database[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
+    | { schema: keyof Database },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof Database
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    ? keyof (Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        Database[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof Database }
+  ? (Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      Database[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
@@ -224,16 +399,14 @@ export type Tables<
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    | { schema: keyof Database },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof Database
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof Database }
+  ? Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I
     }
     ? I
@@ -249,16 +422,14 @@ export type TablesInsert<
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    | { schema: keyof Database },
   TableName extends DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof Database
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof Database }
+  ? Database[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U
     }
     ? U
@@ -274,16 +445,14 @@ export type TablesUpdate<
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    | { schema: keyof Database },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof Database
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    ? keyof Database[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof Database }
+  ? Database[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
@@ -291,24 +460,14 @@ export type Enums<
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+    | { schema: keyof Database },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
+    schema: keyof Database
   }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    ? keyof Database[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof Database }
+  ? Database[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
-
-export const Constants = {
-  public: {
-    Enums: {
-      transaction_type: ["income", "expense"],
-    },
-  },
-} as const
