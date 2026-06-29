@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_app/agenda")({
 function Agenda() {
   const { profile, loading } = useApp();
   const nav = useNavigate();
-  const { events, loading: eventsLoading, addEvent, deleteEvent } = useAgenda();
+  const { events, history, loading: eventsLoading, addEvent, deleteEvent, fetchHistory } = useAgenda();
   const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
@@ -24,14 +24,6 @@ function Agenda() {
   async function handleSave(event: Parameters<typeof addEvent>[0]) {
     await addEvent(event);
     setShowForm(false);
-  }
-
-  async function handleDelete(id: string) {
-    const confirmed = window.confirm(
-      "Remover este evento? Se foi agendado pelo link público, o horário voltará a ficar disponível."
-    );
-    if (!confirmed) return;
-    await deleteEvent(id);
   }
 
   if (loading) return null;
@@ -58,7 +50,12 @@ function Agenda() {
       {eventsLoading ? (
         <p className="text-sm text-muted-foreground">Carregando...</p>
       ) : (
-        <CalendarView events={events} onDelete={handleDelete} />
+        <CalendarView
+          events={events}
+          history={history}
+          onDelete={deleteEvent}
+          onHistoryUpdate={fetchHistory}
+        />
       )}
     </div>
   );
