@@ -65,7 +65,7 @@ export function CalendarView({ events, onDelete }: Props) {
   return (
     <div className="flex flex-col gap-6">
       {Object.entries(grouped).map(([date, dayEvents]) => {
-        const isPast = date < today
+        const isPast = date <= today
         const dateLabel = new Date(date + 'T12:00:00').toLocaleDateString('pt-BR', {
           weekday: 'long',
           day: '2-digit',
@@ -88,7 +88,7 @@ export function CalendarView({ events, onDelete }: Props) {
 
             <div className="flex flex-col gap-2">
               {dayEvents.map(event => {
-                const canLaunch = isPast && event.value > 0
+                const canLaunch = event.value > 0
                 const isLaunched = launched.has(event.id)
                 const isLaunching = launching === event.id
 
