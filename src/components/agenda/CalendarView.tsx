@@ -56,17 +56,6 @@ export function CalendarView({ events, onDelete }: Props) {
   }
 }
 
-      if (error) throw error
-
-      setLaunched(prev => new Set(prev).add(event.id))
-      toast.success('Lançado no financeiro!')
-    } catch (err) {
-      console.error(err)
-      toast.error('Erro ao lançar. Tente novamente.')
-    } finally {
-      setLaunching(null)
-    }
-  }
 
   async function cancelBooking(event: AgendaEvent) {
     if (!confirm(`Cancelar o atendimento de ${event.client_name || event.title}?`)) return
