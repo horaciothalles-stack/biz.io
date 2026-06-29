@@ -166,80 +166,74 @@ function BookingPage() {
   };
 
   const submit = async () => {
-    if (!ownerProfile || !settings) return;
-    if (!form.name.trim() || !form.email.trim() || !form.whatsapp.trim()) return;
-    setSubmitting(true);
+  if (!ownerProfile || !settings) return;
+  if (!form.name.trim() || !form.email.trim() || !form.whatsapp.trim()) return;
+  setSubmitting(true);
 
-    const serviceLabel = selectedServices.map(s => s.name).join(", ") || "Atendimento";
-    const cleanWhatsapp = form.whatsapp.replace(/\D/g, "");
+  const serviceLabel = selectedServices.map(s => s.name).join(", ") || "Atendimento";
+  const cleanWhatsapp = form.whatsapp.replace(/\D/g, "");
 
-    try {
-      // 1. Cria o evento na agenda e captura o ID retornado
-      const { data: agendaData, error: agendaError } = await supabase
-        .from("agenda_events")
-        .insert({
-          user_id: ownerProfile.user_id,
-          title: serviceLabel,
-          date: selectedDate,
-          time: selectedTime,
-          description: `Agendado pelo link público. WhatsApp: ${cleanWhatsapp}`,
-          client_name: form.name,
-          service: serviceLabel,
-          value: totalValue,
-        })
-        .select("id")
-        .single();
+  try {
+    // 1. Cria o evento na agenda
+    const { data: agendaData, error: agendaError } = await supabase
+      .from("agenda_events")
+      .insert({
+        user_id: ownerProfile.user_id,
+        title: serviceLabel,
+        date: selectedDate,
+        time: selectedTime,
+        description: `Agendado pelo link público. WhatsApp: ${cleanWhatsapp}`,
+        client_name: form.name,
+        service: serviceLabel,
+        value: totalValue,
+      })
+      .select("id")
+      .single();
 
-      if (agendaError) throw agendaError;
+    if (agendaError) throw agendaError;
 
-      // 2. Cria o booking vinculado ao agenda_event
-      const { error: bookingError } = await supabase
-        .from("bookings")
-        .insert({
-          owner_id: ownerProfile.user_id,
-          client_name: form.name,
-          client_email: form.email.toLowerCase().trim(),
-          client_whatsapp: cleanWhatsapp,
-          service: serviceLabel,
-          date: selectedDate,
-          time: selectedTime,
-          status: "pending",
-          agenda_event_id: agendaData.id,
-          value: totalValue,
-        });
+    // 2. Cria o booking
+    const { error: bookingError } = await supabase
+      .from("bookings")
+      .insert({
+        owner_id: ownerProfile.user_id,
+        client_name: form.name,
+        client_email: form.email.toLowerCase().trim(),
+        client_whatsapp: cleanWhatsapp,
+        service: serviceLabel,
+        date: selectedDate,
+        time: selectedTime,
+        status: "pending",
+        agenda_event_id: agendaData.id,
+        value: totalValue,
+      });
 
-      if (bookingError) {
-        // Unique index violado = slot lotado (overbooking)
-        if (bookingError.code === "23505") {
-          alert("Este horário acabou de ser preenchido. Por favor, escolha outro.");
-          setStep("time");
-          return;
-        }
-        throw bookingError;
+    if (bookingError) {
+      if (bookingError.code === "23505") {
+        alert("Este horário acabou de ser preenchido. Por favor, escolha outro.");
+        setStep("time");
+        return;
       }
-
-      // 3. Upsert do cliente por whatsapp (evita duplicata)
-      await supabase
-        .from("clients")
-        .upsert(
-          {
-            user_id: ownerProfile.user_id,
-            name: form.name,
-            email: form.email.toLowerCase().trim(),
-            whatsapp: cleanWhatsapp,
-            last_appointment: selectedDate,
-          },
-          { onConflict: "user_id,whatsapp" }
-        );
-
-      setStep("done");
-    } catch (err) {
-      console.error("Erro ao confirmar:", err);
-      alert("Erro ao confirmar agendamento. Tente novamente.");
-    } finally {
-      setSubmitting(false);
+      throw bookingError;
     }
-  };
+
+    // 3. Salvar cliente — insert simples, sem upsert que depende de constraint
+    await supabase.from("clients").insert({
+      user_id: ownerProfile.user_id,
+      name: form.name,
+      email: form.email.toLowerCase().trim(),
+      whatsapp: cleanWhatsapp,
+      last_appointment: selectedDate,
+    });
+
+    setStep("done");
+  } catch (err) {
+    console.error("Erro ao confirmar:", err);
+    alert("Erro ao confirmar agendamento. Tente novamente.");
+  } finally {
+    setSubmitting(false);
+  }
+};
 
   const whatsappConfirmUrl = useMemo(() => {
     if (!settings?.whatsapp || !selectedDate || !selectedTime) return "";
