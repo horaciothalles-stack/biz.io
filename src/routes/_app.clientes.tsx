@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Users, Plus, Phone, Mail, CalendarDays, Trash2, X } from "lucide-react";
+import { Users, Plus, Phone, Mail, CalendarDays, Trash2, X, Download } from "lucide-react";
 
 export const Route = createFileRoute("/_app/clientes")({
   component: ClientesPage,
@@ -24,8 +24,41 @@ interface Client {
   created_at: string;
 }
 
+function escapeCsv(value: string | null | undefined): string {
+  if (value === null || value === undefined) return "";
+  const str = String(value);
+  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function exportToCsv(clients: Client[], businessName: string) {
+  const headers = ["Nome", "Telefone", "WhatsApp", "Email", "Último atendimento", "Cadastrado em"];
+  const rows = clients.map(c => [
+    escapeCsv(c.name),
+    escapeCsv(c.phone),
+    escapeCsv(c.whatsapp),
+    escapeCsv(c.email),
+    escapeCsv(c.last_appointment
+      ? new Date(c.last_appointment + "T12:00:00").toLocaleDateString("pt-BR")
+      : ""),
+    escapeCsv(new Date(c.created_at).toLocaleDateString("pt-BR")),
+  ]);
+
+  const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const slug = businessName.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+  link.href = url;
+  link.download = `clientes-${slug}-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 function ClientesPage() {
-  const { userId } = useApp();
+  const { userId, profile } = useApp();
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
@@ -47,8 +80,9 @@ function ClientesPage() {
 
   const filtered = clients.filter(c =>
     c.name.toLowerCase().includes(search.toLowerCase()) ||
-    c.phone.includes(search) ||
-    c.email.toLowerCase().includes(search.toLowerCase())
+    (c.phone || "").includes(search) ||
+    (c.email || "").toLowerCase().includes(search.toLowerCase()) ||
+    (c.whatsapp || "").includes(search)
   );
 
   const save = async () => {
@@ -78,22 +112,36 @@ function ClientesPage() {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <header className="flex items-end justify-between">
+      <header className="flex items-end justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">Clientes</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Histórico e contatos dos seus clientes.
+            {clients.length} cliente{clients.length !== 1 ? "s" : ""} cadastrado{clients.length !== 1 ? "s" : ""}
           </p>
         </div>
-        <Button
-          onClick={() => setShowForm(true)}
-          className="rounded-xl bg-bizio-gradient text-white border-0 hover:opacity-90"
-        >
-          <Plus className="h-4 w-4 mr-1" /> Novo cliente
-        </Button>
+        <div className="flex gap-2 flex-wrap">
+          {clients.length > 0 && (
+            <Button
+              variant="outline"
+              className="rounded-xl"
+              onClick={() => {
+                exportToCsv(clients, profile?.business_name || "meus-clientes");
+                toast.success("CSV exportado!");
+              }}
+            >
+              <Download className="h-4 w-4 mr-2" /> Exportar CSV
+            </Button>
+          )}
+          <Button
+            onClick={() => setShowForm(true)}
+            className="rounded-xl bg-bizio-gradient text-white border-0 hover:opacity-90"
+          >
+            <Plus className="h-4 w-4 mr-1" /> Novo cliente
+          </Button>
+        </div>
       </header>
 
-      {/* Formulário de novo cliente */}
+      {/* Formulário novo cliente */}
       {showForm && (
         <Card className="rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between">
@@ -102,53 +150,26 @@ function ClientesPage() {
               <X className="h-4 w-4" />
             </button>
           </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Nome *</Label>
-              <Input
-                value={form.name}
-                onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                placeholder="Maria Silva"
-                className="rounded-xl"
-              />
+              <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Maria Silva" className="rounded-xl" />
             </div>
             <div className="space-y-1.5">
               <Label>Telefone</Label>
-              <Input
-                value={form.phone}
-                onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-                placeholder="(83) 99999-9999"
-                className="rounded-xl"
-                inputMode="tel"
-              />
+              <Input value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="(83) 99999-9999" className="rounded-xl" inputMode="tel" />
             </div>
             <div className="space-y-1.5">
               <Label>WhatsApp</Label>
-              <Input
-                value={form.whatsapp}
-                onChange={e => setForm(f => ({ ...f, whatsapp: e.target.value }))}
-                placeholder="5583999999999"
-                className="rounded-xl"
-                inputMode="tel"
-              />
+              <Input value={form.whatsapp} onChange={e => setForm(f => ({ ...f, whatsapp: e.target.value }))} placeholder="5583999999999" className="rounded-xl" inputMode="tel" />
             </div>
             <div className="space-y-1.5">
               <Label>Email</Label>
-              <Input
-                type="email"
-                value={form.email}
-                onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-                placeholder="maria@email.com"
-                className="rounded-xl"
-              />
+              <Input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="maria@email.com" className="rounded-xl" />
             </div>
           </div>
-
           <div className="flex gap-2 justify-end">
-            <Button variant="outline" className="rounded-xl" onClick={() => setShowForm(false)}>
-              Cancelar
-            </Button>
+            <Button variant="outline" className="rounded-xl" onClick={() => setShowForm(false)}>Cancelar</Button>
             <Button disabled={saving} onClick={save} className="rounded-xl bg-bizio-gradient text-white border-0 hover:opacity-90">
               {saving ? "Salvando…" : "Salvar cliente"}
             </Button>
@@ -160,7 +181,7 @@ function ClientesPage() {
       <Input
         value={search}
         onChange={e => setSearch(e.target.value)}
-        placeholder="Buscar por nome, telefone ou email…"
+        placeholder="Buscar por nome, telefone, WhatsApp ou email…"
         className="rounded-xl"
       />
 
@@ -193,13 +214,11 @@ function ClientesPage() {
                     {client.last_appointment && (
                       <span className="flex items-center gap-1 text-xs text-muted-foreground">
                         <CalendarDays className="h-3 w-3" />
-                        Último atendimento:{" "}
-                        {new Date(client.last_appointment + "T12:00:00").toLocaleDateString("pt-BR")}
+                        Último: {new Date(client.last_appointment + "T12:00:00").toLocaleDateString("pt-BR")}
                       </span>
                     )}
                   </div>
                 </div>
-
                 <div className="flex items-center gap-2 shrink-0">
                   {client.whatsapp && (
                     <a
@@ -211,10 +230,7 @@ function ClientesPage() {
                       WhatsApp
                     </a>
                   )}
-                  <button
-                    onClick={() => remove(client.id)}
-                    className="text-muted-foreground hover:text-destructive transition-colors"
-                  >
+                  <button onClick={() => remove(client.id)} className="text-muted-foreground hover:text-destructive transition-colors">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
