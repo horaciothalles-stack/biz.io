@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { supabase } from '@/integrations/supabase/client'
 import { AgendaEvent } from '@/hooks/useAgenda'
 import { toast } from 'sonner'
-import { ArrowUpCircle } from 'lucide-react'
+import { ArrowUpCircle, XCircle } from 'lucide-react'
 
 interface Props {
   events: AgendaEvent[]
@@ -14,6 +14,7 @@ const fmt = (n: number) =>
 
 export function CalendarView({ events, onDelete }: Props) {
   const [launching, setLaunching] = useState<string | null>(null)
+  const [cancelling, setCancelling] = useState<string | null>(null)
   const [launched, setLaunched] = useState<Set<string>>(new Set())
 
   async function launchAsTransaction(event: AgendaEvent) {
@@ -46,6 +47,32 @@ export function CalendarView({ events, onDelete }: Props) {
     }
   }
 
+  async function cancelBooking(event: AgendaEvent) {
+    if (!confirm(`Cancelar o atendimento de ${event.client_name || event.title}?`)) return
+    setCancelling(event.id)
+    try {
+      // Cancela o booking vinculado
+      await supabase
+        .from('bookings')
+        .update({ status: 'cancelled' })
+        .eq('agenda_event_id', event.id)
+
+      // Deleta o evento da agenda (libera slot e some da previsão)
+      await supabase
+        .from('agenda_events')
+        .delete()
+        .eq('id', event.id)
+
+      onDelete(event.id)
+      toast.success('Atendimento cancelado e horário liberado.')
+    } catch (err) {
+      console.error(err)
+      toast.error('Erro ao cancelar. Tente novamente.')
+    } finally {
+      setCancelling(null)
+    }
+  }
+
   if (events.length === 0) {
     return (
       <div className="text-center py-12 text-muted-foreground text-sm">
@@ -65,7 +92,7 @@ export function CalendarView({ events, onDelete }: Props) {
   return (
     <div className="flex flex-col gap-6">
       {Object.entries(grouped).map(([date, dayEvents]) => {
-        const isPast = date <= today
+        const isPast = date < today
         const dateLabel = new Date(date + 'T12:00:00').toLocaleDateString('pt-BR', {
           weekday: 'long',
           day: '2-digit',
@@ -88,9 +115,9 @@ export function CalendarView({ events, onDelete }: Props) {
 
             <div className="flex flex-col gap-2">
               {dayEvents.map(event => {
-                const canLaunch = event.value > 0
                 const isLaunched = launched.has(event.id)
                 const isLaunching = launching === event.id
+                const isCancelling = cancelling === event.id
 
                 return (
                   <div
@@ -120,7 +147,8 @@ export function CalendarView({ events, onDelete }: Props) {
                     </div>
 
                     <div className="flex flex-col items-end gap-1.5 ml-3 flex-shrink-0">
-                      {canLaunch && (
+                      {/* Botão lançar — aparece em qualquer evento com valor */}
+                      {event.value > 0 && (
                         <button
                           onClick={() => launchAsTransaction(event)}
                           disabled={isLaunched || isLaunching}
@@ -134,9 +162,23 @@ export function CalendarView({ events, onDelete }: Props) {
                           {isLaunching ? 'Lançando…' : isLaunched ? 'Lançado ✓' : 'Lançar'}
                         </button>
                       )}
+
+                      {/* Botão cancelar — só para eventos futuros/hoje */}
+                      {!isPast && (
+                        <button
+                          onClick={() => cancelBooking(event)}
+                          disabled={isCancelling}
+                          className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg font-medium bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors"
+                        >
+                          <XCircle className="h-3 w-3" />
+                          {isCancelling ? 'Cancelando…' : 'Cancelar'}
+                        </button>
+                      )}
+
+                      {/* Botão remover — sempre disponível */}
                       <button
                         onClick={() => onDelete(event.id)}
-                        className="text-xs text-destructive hover:underline mt-0.5"
+                        className="text-xs text-muted-foreground hover:text-destructive transition-colors"
                       >
                         Remover
                       </button>
