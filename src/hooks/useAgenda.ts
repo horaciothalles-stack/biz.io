@@ -5,8 +5,8 @@ export interface AgendaEvent {
   id: string
   user_id: string
   title: string
-  date: string       // ISO: "2026-06-22"
-  time: string       // "09:00"
+  date: string
+  time: string
   description: string
   client_name: string
   service: string
@@ -47,11 +47,17 @@ export function useAgenda() {
   }
 
   async function deleteEvent(id: string) {
+    // 1. Cancela o booking vinculado (libera o horário na página pública)
+    await supabase
+      .from('bookings')
+      .update({ status: 'cancelled' })
+      .eq('agenda_event_id', id)
+
+    // 2. Deleta o evento da agenda
     await supabase.from('agenda_events').delete().eq('id', id)
     setEvents(prev => prev.filter(e => e.id !== id))
   }
 
-  // Soma dos valores de eventos futuros no mês informado (faturamento previsto)
   function getMonthlyForecast(monthKey: string): number {
     const today = new Date().toISOString().slice(0, 10)
     return events
