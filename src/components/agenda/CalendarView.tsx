@@ -17,23 +17,44 @@ export function CalendarView({ events, onDelete }: Props) {
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [launched, setLaunched] = useState<Set<string>>(new Set())
 
-  async function launchAsTransaction(event: AgendaEvent) {
-    if (launched.has(event.id)) return
-    setLaunching(event.id)
-    try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('Não autenticado')
+ async function launchAsTransaction(event: AgendaEvent) {
+  if (launched.has(event.id)) return
+  setLaunching(event.id)
+  try {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) throw new Error('Não autenticado')
 
-      const { error } = await supabase.from('transactions').insert({
-        user_id: user.id,
-        type: 'income',
-        amount: event.value,
-        description: event.client_name
-          ? `${event.service || event.title} — ${event.client_name}`
-          : event.service || event.title,
-        category: 'Atendimento',
-        date: event.date,
-      })
+    const { error } = await supabase.from('transactions').insert({
+      user_id: user.id,
+      type: 'income',
+      amount: event.value,
+      description: event.client_name
+        ? `${event.service || event.title} — ${event.client_name}`
+        : event.service || event.title,
+      category: 'Atendimento',
+      date: event.date,
+    })
+
+    if (error) throw error
+
+    // Atualiza booking para concluído
+    await supabase
+      .from('bookings')
+      .update({ status: 'completed' })
+      .eq('agenda_event_id', event.id)
+
+    // Remove da agenda → sai da previsão
+    await supabase.from('agenda_events').delete().eq('id', event.id)
+
+    onDelete(event.id)
+    toast.success('Lançado no financeiro!')
+  } catch (err) {
+    console.error(err)
+    toast.error('Erro ao lançar. Tente novamente.')
+  } finally {
+    setLaunching(null)
+  }
+}
 
       if (error) throw error
 
