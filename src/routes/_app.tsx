@@ -8,7 +8,6 @@ import {
   LogOut, Plus, Package, Target, CalendarDays, Gift, Users,
 } from "lucide-react";
 import { QuickAddSheet } from "@/components/quick-add-sheet";
-import bizioLogo from "@/assets/bizio-logo.png";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
@@ -22,14 +21,10 @@ function AppLayout() {
 
   useEffect(() => {
     if (loading) return;
-
-    // Não autenticado → vai para login
     if (!userId) {
       nav({ to: "/auth" });
       return;
     }
-
-    // Trial vencido ou sem plano → vai para upgrade (SEM deslogar)
     if (userId && profile !== null && !hasAccess) {
       nav({ to: "/upgrade" });
       return;
@@ -45,6 +40,8 @@ function AppLayout() {
   }
 
   const isPro = profile?.plan === "pro" || profile?.plan === "trial";
+  const businessName = profile?.business_name?.trim() || "Meu Negócio";
+  const initial = businessName[0].toUpperCase();
 
   const navItems = [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -70,20 +67,30 @@ function AppLayout() {
       {/* Sidebar desktop */}
       <aside className="hidden md:flex w-60 flex-col border-r border-border bg-sidebar p-4 sticky top-0 h-screen">
         <Link to="/dashboard" className="flex items-center gap-3 px-2 mb-8 group">
-          <img
-            src={profile?.logo_url || bizioLogo}
-            alt="biz.io"
-            className="h-10 w-10 rounded-full object-cover"
-          />
-          <div className="flex flex-col leading-tight">
-            <span
-              className="font-black text-lg tracking-tight text-bizio-gradient"
-              style={{ letterSpacing: "-0.03em" }}
+          {/* Logo do cliente ou avatar com inicial */}
+          {profile?.logo_url ? (
+            <img
+              src={profile.logo_url}
+              alt={businessName}
+              className="h-10 w-10 rounded-full object-cover flex-shrink-0"
+            />
+          ) : (
+            <div
+              className="h-10 w-10 rounded-full flex items-center justify-center text-white font-bold text-base flex-shrink-0"
+              style={{ backgroundColor: "var(--primary)" }}
             >
-              biz.io
+              {initial}
+            </div>
+          )}
+          <div className="flex flex-col leading-tight min-w-0">
+            <span
+              className="font-black text-base tracking-tight text-foreground truncate"
+              style={{ letterSpacing: "-0.02em" }}
+            >
+              {businessName}
             </span>
-            <span className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground truncate max-w-[140px]">
-              {profile?.business_name?.trim() || "by HRC Lab"}
+            <span className="text-[9px] uppercase tracking-[0.2em] text-muted-foreground">
+              by biz.io
             </span>
           </div>
         </Link>
@@ -97,7 +104,7 @@ function AppLayout() {
                 to={it.to}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm tracking-wide transition-all ${
                   active
-                    ? "bg-bizio-gradient text-white font-semibold shadow-[0_8px_25px_-10px_rgba(242,73,12,0.5)]"
+                    ? "bg-primary text-primary-foreground font-semibold shadow-[0_8px_25px_-10px_color-mix(in_srgb,var(--primary)_60%,transparent)]"
                     : "hover:bg-accent text-foreground/80 hover:text-foreground"
                 }`}
               >
@@ -111,7 +118,7 @@ function AppLayout() {
         <div className="mt-auto flex flex-col gap-1">
           <Button
             onClick={() => setQuickOpen(true)}
-            className="rounded-xl h-11 font-semibold tracking-wider bg-bizio-gradient hover:opacity-90 text-white border-0 shadow-[0_8px_25px_-10px_rgba(242,73,12,0.6)] mb-2"
+            className="rounded-xl h-11 font-semibold tracking-wider bg-primary hover:opacity-90 text-primary-foreground border-0 mb-2"
           >
             <Plus className="h-4 w-4 mr-1" /> LANÇAR
           </Button>
@@ -131,24 +138,33 @@ function AppLayout() {
 
       {/* Header mobile */}
       <div className="md:hidden fixed top-0 inset-x-0 z-30 flex items-center justify-between p-4 bg-background/80 backdrop-blur border-b border-border">
-        <Link to="/dashboard" className="flex items-center gap-2">
-          <img
-            src={profile?.logo_url || bizioLogo}
-            alt="biz.io"
-            className="h-9 w-9 rounded-full object-cover"
-          />
+        <Link to="/dashboard" className="flex items-center gap-2 min-w-0">
+          {profile?.logo_url ? (
+            <img
+              src={profile.logo_url}
+              alt={businessName}
+              className="h-9 w-9 rounded-full object-cover flex-shrink-0"
+            />
+          ) : (
+            <div
+              className="h-9 w-9 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
+              style={{ backgroundColor: "var(--primary)" }}
+            >
+              {initial}
+            </div>
+          )}
           <span
-            className="font-black text-base tracking-tight text-bizio-gradient"
-            style={{ letterSpacing: "-0.03em" }}
+            className="font-black text-base tracking-tight text-foreground truncate max-w-[140px]"
+            style={{ letterSpacing: "-0.02em" }}
           >
-            biz.io
+            {businessName}
           </span>
         </Link>
         <div className="flex items-center gap-2">
           <Button
             onClick={() => setQuickOpen(true)}
             size="sm"
-            className="rounded-xl h-9 px-3 font-semibold tracking-wider bg-bizio-gradient hover:opacity-90 text-white border-0"
+            className="rounded-xl h-9 px-3 font-semibold tracking-wider bg-primary hover:opacity-90 text-primary-foreground border-0"
           >
             <Plus className="h-4 w-4 mr-1" /> LANÇAR
           </Button>
