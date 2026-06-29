@@ -230,6 +230,7 @@ function BookingPage() {
       await supabase.from("clients").insert({
         user_id: ownerProfile.user_id,
         name: form.name,
+        phone: cleanWhatsapp,
         email: form.email.toLowerCase().trim(),
         whatsapp: cleanWhatsapp,
         last_appointment: selectedDate,
