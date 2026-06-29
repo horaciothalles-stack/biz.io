@@ -26,6 +26,14 @@ function Agenda() {
     setShowForm(false);
   }
 
+  async function handleDelete(id: string) {
+    const confirmed = window.confirm(
+      "Remover este evento? Se foi agendado pelo link público, o horário voltará a ficar disponível."
+    );
+    if (!confirmed) return;
+    await deleteEvent(id);
+  }
+
   if (loading) return null;
 
   return (
@@ -50,7 +58,7 @@ function Agenda() {
       {eventsLoading ? (
         <p className="text-sm text-muted-foreground">Carregando...</p>
       ) : (
-        <CalendarView events={events} onDelete={deleteEvent} />
+        <CalendarView events={events} onDelete={handleDelete} />
       )}
     </div>
   );
