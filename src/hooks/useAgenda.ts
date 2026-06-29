@@ -13,12 +13,24 @@ export interface AgendaEvent {
   value: number
 }
 
+export interface HistoryEvent {
+  id: string
+  client_name: string
+  service: string
+  date: string
+  time: string
+  value: number
+  status: 'completed' | 'cancelled'
+}
+
 export function useAgenda() {
   const [events, setEvents] = useState<AgendaEvent[]>([])
+  const [history, setHistory] = useState<HistoryEvent[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     fetchEvents()
+    fetchHistory()
   }, [])
 
   async function fetchEvents() {
@@ -28,32 +40,35 @@ export function useAgenda() {
       .select('*')
       .order('date', { ascending: true })
       .order('time', { ascending: true })
-
     if (!error && data) setEvents(data as AgendaEvent[])
     setLoading(false)
+  }
+
+  async function fetchHistory() {
+    const { data } = await supabase
+      .from('bookings')
+      .select('id, client_name, service, date, time, value, status')
+      .in('status', ['completed', 'cancelled'])
+      .order('date', { ascending: false })
+    if (data) setHistory(data as HistoryEvent[])
   }
 
   async function addEvent(event: Omit<AgendaEvent, 'id' | 'user_id'>) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
-
     const { data, error } = await supabase
       .from('agenda_events')
       .insert({ ...event, user_id: user.id })
       .select()
       .single()
-
     if (!error && data) setEvents(prev => [...prev, data as AgendaEvent])
   }
 
   async function deleteEvent(id: string) {
-    // 1. Cancela o booking vinculado (libera o horário na página pública)
     await supabase
       .from('bookings')
       .update({ status: 'cancelled' })
       .eq('agenda_event_id', id)
-
-    // 2. Deleta o evento da agenda
     await supabase.from('agenda_events').delete().eq('id', id)
     setEvents(prev => prev.filter(e => e.id !== id))
   }
@@ -65,5 +80,5 @@ export function useAgenda() {
       .reduce((sum, e) => sum + Number(e.value), 0)
   }
 
-  return { events, loading, addEvent, deleteEvent, refetch: fetchEvents, getMonthlyForecast }
+  return { events, history, loading, addEvent, deleteEvent, refetch: fetchEvents, fetchHistory, getMonthlyForecast }
 }
