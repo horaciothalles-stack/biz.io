@@ -109,15 +109,15 @@ function BookingPage() {
 
   useEffect(() => {
     if (!settings || !ownerProfile) return;
-    const monthStart = format(new Date(), "yyyy-MM-01");
-    const monthEnd = format(addDays(new Date(), 60), "yyyy-MM-dd");
+    const today = format(new Date(), "yyyy-MM-dd");
+    const future = format(addDays(new Date(), 60), "yyyy-MM-dd");
     supabase
       .from("bookings")
       .select("date, time")
       .eq("owner_id", ownerProfile.user_id)
-      .gte("date", monthStart)
-      .lte("date", monthEnd)
-      .neq("status", "cancelled")
+      .gte("date", today)
+      .lte("date", future)
+      .not("status", "in", '("cancelled","no_show")')
       .then(({ data }) => {
         const counts: Record<string, number> = {};
         (data || []).forEach(b => {
@@ -169,39 +169,69 @@ function BookingPage() {
     if (!ownerProfile || !settings) return;
     if (!form.name.trim() || !form.email.trim() || !form.whatsapp.trim()) return;
     setSubmitting(true);
+
     const serviceLabel = selectedServices.map(s => s.name).join(", ") || "Atendimento";
+    const cleanWhatsapp = form.whatsapp.replace(/\D/g, "");
+
     try {
-      await supabase
+      // 1. Cria o evento na agenda e captura o ID retornado
+      const { data: agendaData, error: agendaError } = await supabase
         .from("agenda_events")
         .insert({
           user_id: ownerProfile.user_id,
           title: serviceLabel,
           date: selectedDate,
           time: selectedTime,
-          description: `Agendado pelo link público. WhatsApp: ${form.whatsapp}`,
+          description: `Agendado pelo link público. WhatsApp: ${cleanWhatsapp}`,
           client_name: form.name,
           service: serviceLabel,
           value: totalValue,
+        })
+        .select("id")
+        .single();
+
+      if (agendaError) throw agendaError;
+
+      // 2. Cria o booking vinculado ao agenda_event
+      const { error: bookingError } = await supabase
+        .from("bookings")
+        .insert({
+          owner_id: ownerProfile.user_id,
+          client_name: form.name,
+          client_email: form.email.toLowerCase().trim(),
+          client_whatsapp: cleanWhatsapp,
+          service: serviceLabel,
+          date: selectedDate,
+          time: selectedTime,
+          status: "pending",
+          agenda_event_id: agendaData.id,
+          value: totalValue,
         });
-      const eventData = null;
-      await supabase.from("bookings").insert({
-        owner_id: ownerProfile.user_id,
-        client_name: form.name,
-        client_email: form.email,
-        client_whatsapp: form.whatsapp.replace(/\D/g, ""),
-        service: serviceLabel,
-        date: selectedDate,
-        time: selectedTime,
-        status: "pending",
-        agenda_event_id: eventData?.id || null,
-      });
-      await supabase.from("clients").insert({
-        user_id: ownerProfile.user_id,
-        name: form.name,
-        email: form.email,
-        whatsapp: form.whatsapp.replace(/\D/g, ""),
-        last_appointment: selectedDate,
-      }).then(() => {}).catch(() => {});
+
+      if (bookingError) {
+        // Unique index violado = slot lotado (overbooking)
+        if (bookingError.code === "23505") {
+          alert("Este horário acabou de ser preenchido. Por favor, escolha outro.");
+          setStep("time");
+          return;
+        }
+        throw bookingError;
+      }
+
+      // 3. Upsert do cliente por whatsapp (evita duplicata)
+      await supabase
+        .from("clients")
+        .upsert(
+          {
+            user_id: ownerProfile.user_id,
+            name: form.name,
+            email: form.email.toLowerCase().trim(),
+            whatsapp: cleanWhatsapp,
+            last_appointment: selectedDate,
+          },
+          { onConflict: "user_id,whatsapp" }
+        );
+
       setStep("done");
     } catch (err) {
       console.error("Erro ao confirmar:", err);
@@ -320,7 +350,6 @@ function BookingPage() {
                 <p className="text-white/40 text-xs">{format(new Date(selectedDate + "T12:00:00"), "dd/MM/yyyy", { locale: ptBR })} às {selectedTime}</p>
               </div>
             </div>
-
             {products.length > 0 && (
               <div className="space-y-2">
                 <p className="text-white/60 text-xs font-medium uppercase tracking-wide">Serviços (opcional)</p>
@@ -349,7 +378,6 @@ function BookingPage() {
                 )}
               </div>
             )}
-
             <div className="space-y-3">
               <input className="w-full border border-white/10 rounded-xl px-4 py-3 text-sm bg-[#161616] text-white placeholder:text-white/30 focus:border-[#F2490C] outline-none" placeholder="Seu nome *" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
               <input type="email" className="w-full border border-white/10 rounded-xl px-4 py-3 text-sm bg-[#161616] text-white placeholder:text-white/30 focus:border-[#F2490C] outline-none" placeholder="Seu email *" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
