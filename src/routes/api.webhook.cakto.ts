@@ -23,17 +23,9 @@ const CANCEL_EVENTS = new Set([
 export const APIRoute = createAPIFileRoute('/api/webhook/cakto')({
   POST: async ({ request }) => {
     try {
-      // LOG: todos os headers recebidos
-      const headersObj: Record<string, string> = {}
-      request.headers.forEach((v, k) => { headersObj[k] = v })
-      console.log('Webhook headers:', JSON.stringify(headersObj))
-
       const body = await request.json() as Record<string, unknown>
-
-      // LOG: body completo
-      console.log('Webhook body:', JSON.stringify(body))
-
       const eventType = body.event as string
+
       if (!eventType) {
         return new Response('missing event', { status: 400 })
       }
@@ -45,22 +37,19 @@ export const APIRoute = createAPIFileRoute('/api/webhook/cakto')({
       const email = (customer?.email ?? body.email) as string
       const productId = (product?.id ?? data.product_id) as string | undefined
 
-      console.log(`Webhook: event=${eventType} email=${email} productId=${productId}`)
-
       if (!email) {
         return new Response('missing email', { status: 400 })
       }
 
-      // Resolve usuário
+      // Resolve usuário pelo email
       const { data: users } = await supabase.auth.admin.listUsers({ perPage: 1000 })
       const matchedUser = (users?.users ?? []).find(
         (u) => u.email?.toLowerCase() === email.toLowerCase()
       )
       const userId = matchedUser?.id ?? null
-      console.log(`Webhook: userId resolvido = ${userId}`)
 
-      // Salva evento sempre
-      const { error: insertError } = await supabase.from('payment_events').insert({
+      // Salva evento sempre, independente do resultado
+      await supabase.from('payment_events').insert({
         user_id:     userId,
         email:       email.toLowerCase(),
         event_type:  eventType,
@@ -68,12 +57,6 @@ export const APIRoute = createAPIFileRoute('/api/webhook/cakto')({
         plan:        productId ? (PLAN_MAP[productId] ?? null) : null,
         raw_payload: body,
       })
-
-      if (insertError) {
-        console.error('Erro ao salvar payment_events:', insertError)
-      } else {
-        console.log('payment_events: evento salvo com sucesso')
-      }
 
       const isApproved = eventType === 'payment.approved'
       const isCanceled = CANCEL_EVENTS.has(eventType)
@@ -83,12 +66,12 @@ export const APIRoute = createAPIFileRoute('/api/webhook/cakto')({
       }
 
       if (!userId) {
-        console.warn(`Webhook: email "${email}" não encontrado.`)
         return new Response('user not found', { status: 404 })
       }
 
       if (isApproved) {
         const plan = productId ? PLAN_MAP[productId] : undefined
+
         if (!plan) {
           return new Response('unknown product', { status: 400 })
         }
@@ -99,7 +82,6 @@ export const APIRoute = createAPIFileRoute('/api/webhook/cakto')({
           .eq('user_id', userId)
 
         if (error) throw error
-        console.log(`Webhook: plano "${plan}" ativado para ${userId}`)
         return new Response('ok', { status: 200 })
       }
 
@@ -114,6 +96,7 @@ export const APIRoute = createAPIFileRoute('/api/webhook/cakto')({
       }
 
       return new Response('ok', { status: 200 })
+
     } catch (err) {
       console.error('Webhook error:', err)
       return new Response('internal error', { status: 500 })
