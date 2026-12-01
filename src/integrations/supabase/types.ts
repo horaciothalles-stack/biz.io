@@ -307,6 +307,204 @@ export type Database = {
         }
         Relationships: []
       }
+      quotes: {
+        Row: {
+          id: string
+          user_id: string
+          number: number
+          client_id: string | null
+          client_name: string
+          client_phone: string
+          client_email: string
+          status: string
+          issue_date: string
+          valid_until: string | null
+          discount: number
+          total: number
+          notes: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          number?: number
+          client_id?: string | null
+          client_name: string
+          client_phone?: string
+          client_email?: string
+          status?: string
+          issue_date?: string
+          valid_until?: string | null
+          discount?: number
+          total?: number
+          notes?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          number?: number
+          client_id?: string | null
+          client_name?: string
+          client_phone?: string
+          client_email?: string
+          status?: string
+          issue_date?: string
+          valid_until?: string | null
+          discount?: number
+          total?: number
+          notes?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      quote_items: {
+        Row: {
+          id: string
+          quote_id: string
+          user_id: string
+          position: number
+          description: string
+          quantity: number
+          unit_price: number
+        }
+        Insert: {
+          id?: string
+          quote_id: string
+          user_id: string
+          position?: number
+          description: string
+          quantity?: number
+          unit_price?: number
+        }
+        Update: {
+          id?: string
+          quote_id?: string
+          user_id?: string
+          position?: number
+          description?: string
+          quantity?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_items_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          id: string
+          user_id: string
+          number: number
+          quote_id: string | null
+          client_id: string | null
+          client_name: string
+          client_phone: string
+          client_email: string
+          status: string
+          issue_date: string
+          delivery_date: string | null
+          discount: number
+          total: number
+          amount_paid: number
+          notes: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          number?: number
+          quote_id?: string | null
+          client_id?: string | null
+          client_name: string
+          client_phone?: string
+          client_email?: string
+          status?: string
+          issue_date?: string
+          delivery_date?: string | null
+          discount?: number
+          total?: number
+          amount_paid?: number
+          notes?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          number?: number
+          quote_id?: string | null
+          client_id?: string | null
+          client_name?: string
+          client_phone?: string
+          client_email?: string
+          status?: string
+          issue_date?: string
+          delivery_date?: string | null
+          discount?: number
+          total?: number
+          amount_paid?: number
+          notes?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_items: {
+        Row: {
+          id: string
+          order_id: string
+          user_id: string
+          position: number
+          description: string
+          quantity: number
+          unit_price: number
+        }
+        Insert: {
+          id?: string
+          order_id: string
+          user_id: string
+          position?: number
+          description: string
+          quantity?: number
+          unit_price?: number
+        }
+        Update: {
+          id?: string
+          order_id?: string
+          user_id?: string
+          position?: number
+          description?: string
+          quantity?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transactions: {
         Row: {
           id: string
