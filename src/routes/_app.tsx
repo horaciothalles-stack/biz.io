@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
   Sun, Moon, LayoutDashboard, ListOrdered, Settings,
-  LogOut, Plus, Package, Target, CalendarDays, Gift, Users,
+  LogOut, Plus, Package, Target, CalendarDays, Gift, Users, FileText, ClipboardList,
 } from "lucide-react";
 import { QuickAddSheet } from "@/components/quick-add-sheet";
 
@@ -46,6 +46,8 @@ function AppLayout() {
   const navItems = [
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/extrato", label: "Extrato", icon: ListOrdered },
+    { to: "/orcamentos", label: "Orçamentos", icon: FileText },
+    { to: "/pedidos", label: "Pedidos", icon: ClipboardList },
     { to: "/produtos", label: "Produtos", icon: Package },
     { to: "/metas", label: "Metas", icon: Target },
     ...(isPro
