@@ -16,6 +16,8 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AgendarSlugRouteImport } from './routes/agendar.$slug'
 import { Route as AppProdutosRouteImport } from './routes/_app.produtos'
+import { Route as AppPedidosRouteImport } from './routes/_app.pedidos'
+import { Route as AppOrcamentosRouteImport } from './routes/_app.orcamentos'
 import { Route as AppMetasRouteImport } from './routes/_app.metas'
 import { Route as AppExtratoRouteImport } from './routes/_app.extrato'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
@@ -55,6 +57,16 @@ const AgendarSlugRoute = AgendarSlugRouteImport.update({
 const AppProdutosRoute = AppProdutosRouteImport.update({
   id: '/produtos',
   path: '/produtos',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPedidosRoute = AppPedidosRouteImport.update({
+  id: '/pedidos',
+  path: '/pedidos',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppOrcamentosRoute = AppOrcamentosRouteImport.update({
+  id: '/orcamentos',
+  path: '/orcamentos',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMetasRoute = AppMetasRouteImport.update({
@@ -99,6 +111,8 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/extrato': typeof AppExtratoRoute
   '/metas': typeof AppMetasRoute
+  '/orcamentos': typeof AppOrcamentosRoute
+  '/pedidos': typeof AppPedidosRoute
   '/produtos': typeof AppProdutosRoute
   '/agendar/$slug': typeof AgendarSlugRoute
 }
@@ -113,6 +127,8 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/extrato': typeof AppExtratoRoute
   '/metas': typeof AppMetasRoute
+  '/orcamentos': typeof AppOrcamentosRoute
+  '/pedidos': typeof AppPedidosRoute
   '/produtos': typeof AppProdutosRoute
   '/agendar/$slug': typeof AgendarSlugRoute
 }
@@ -129,6 +145,8 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/extrato': typeof AppExtratoRoute
   '/_app/metas': typeof AppMetasRoute
+  '/_app/orcamentos': typeof AppOrcamentosRoute
+  '/_app/pedidos': typeof AppPedidosRoute
   '/_app/produtos': typeof AppProdutosRoute
   '/agendar/$slug': typeof AgendarSlugRoute
 }
@@ -145,6 +163,8 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/extrato'
     | '/metas'
+    | '/orcamentos'
+    | '/pedidos'
     | '/produtos'
     | '/agendar/$slug'
   fileRoutesByTo: FileRoutesByTo
@@ -159,6 +179,8 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/extrato'
     | '/metas'
+    | '/orcamentos'
+    | '/pedidos'
     | '/produtos'
     | '/agendar/$slug'
   id:
@@ -174,6 +196,8 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/extrato'
     | '/_app/metas'
+    | '/_app/orcamentos'
+    | '/_app/pedidos'
     | '/_app/produtos'
     | '/agendar/$slug'
   fileRoutesById: FileRoutesById
@@ -238,6 +262,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProdutosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/pedidos': {
+      id: '/_app/pedidos'
+      path: '/pedidos'
+      fullPath: '/pedidos'
+      preLoaderRoute: typeof AppPedidosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/orcamentos': {
+      id: '/_app/orcamentos'
+      path: '/orcamentos'
+      fullPath: '/orcamentos'
+      preLoaderRoute: typeof AppOrcamentosRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/metas': {
       id: '/_app/metas'
       path: '/metas'
@@ -290,6 +328,8 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppExtratoRoute: typeof AppExtratoRoute
   AppMetasRoute: typeof AppMetasRoute
+  AppOrcamentosRoute: typeof AppOrcamentosRoute
+  AppPedidosRoute: typeof AppPedidosRoute
   AppProdutosRoute: typeof AppProdutosRoute
 }
 
@@ -300,6 +340,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppExtratoRoute: AppExtratoRoute,
   AppMetasRoute: AppMetasRoute,
+  AppOrcamentosRoute: AppOrcamentosRoute,
+  AppPedidosRoute: AppPedidosRoute,
   AppProdutosRoute: AppProdutosRoute,
 }
 

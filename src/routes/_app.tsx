@@ -49,8 +49,6 @@ function AppLayout() {
     { to: "/orcamentos", label: "Orçamentos", icon: FileText },
     { to: "/pedidos", label: "Pedidos", icon: ClipboardList },
     { to: "/produtos", label: "Produtos", icon: Package },
-    { to: "/orcamentos", label: "Orçamentos", icon: FileText },
-    { to: "/pedidos", label: "Pedidos", icon: ClipboardList },
     { to: "/metas", label: "Metas", icon: Target },
     ...(isPro
       ? [
